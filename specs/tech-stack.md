@@ -1,32 +1,38 @@
 # Tech Stack
 
-Platform-oriented on-device ASR desktop/mobile applications built on top of `dkaraush/tinyasr` and `TelegramMessenger/TinyASR`. The exact UI framework is intentionally deferred to a short Phase 1 spike so the project favors a cross-platform UI without locking in before verifying Apple Silicon ergonomics and Rust/C integration.
+Platform-oriented on-device ASR desktop/mobile applications built on top of `dkaraush/tinyasr` and `TelegramMessenger/TinyASR`. Phase 1 spike (`specs/2026-12-31-apple-silicon-runtime-spike/research.md`) validated `tinyasr` on Apple Silicon M1 Pro and locked the stack below.
 
 ## Core
 
 | Layer | Choice | Rationale |
 |---|---|---|
-| Inference engine | `dkaraush/tinyasr` (Apache 2.0, Rust 2024, C API `tinyasr.h` / `tinylid.h`, API v10) | Zero-dependency, fast SIMD CPU runtime (`NEON`/`dotprod`/`i8mm` on ARM, `AVX2`/`AVX-512` on x86_64, `SIMD128` on WASM) with streaming + full-context modes, punctuation, timestamps, and VAD. |
-| Model source | `TelegramMessenger/TinyASR` (`.tzf.gz` INT4 packs + optional `tinylid.bin.gz`, `tinypar.tpar.gz`, `silero_vad.onnx.gz`) | 38 compact packs (~29–38 MiB gzipped each) covering 75 languages/script variants under Apache 2.0; downloaded on demand. |
-| UI framework | **TBD in Phase 1 spike** (prefer cross-platform UI, e.g., Tauri over Rust/web UI vs. Flutter vs. native SwiftUI fallback) | Owner prefers a cross-platform UI if ergonomics, mic capture, and packaging stay strong; no hard restriction. |
-| Target platforms | Apple Silicon macOS first; Android next; others later | Matches roadmap priority while leaving room to share UI across desktop/mobile if the spike validates it. |
-| Build / test runner | **TBD alongside UI framework in Phase 1** | Will be pinned here as soon as the Phase 1 spike commits the Apple Silicon app stack. |
+| Inference engine | `dkaraush/tinyasr` (Apache 2.0, Rust 2024, API v10, `#![deny(unsafe_code)]`) | Zero external dependencies, fast ARM/x86/WASM SIMD CPU runtime with streaming + full-context modes, punctuation, timestamps, and Silero VAD. |
+| Runtime integration | Vendored source subset in `vendor/tinyasr/` (`Cargo.toml`, `src/`, `include/`, `LICENSE` — ~343 KiB, pinned to `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`) | Upstream publishes 0 GitHub releases and commits ~1.3 GiB of `models/` in git, so a plain submodule is impractical. Vendoring keeps clones fast and builds reproducible. |
+| Model source | `TelegramMessenger/TinyASR` (`.tzf.gz` INT4 packs + `silero_vad.onnx.gz`, optional `tinylid.bin.gz` / `tinypar.tpar.gz`) | 38 compact packs (~29–38 MiB gzipped each) covering 75 languages/script variants under Apache 2.0; downloaded on demand. |
+| App shell | **Tauri v2** (Rust backend + system webview) | Direct Rust crate linkage to `tinyasr` (no C FFI glue), tiny installer, macOS CLT-only builds (no full Xcode needed), and future Android mobile support reusing Rust crates and UI. |
+| Web UI | **React + TypeScript + Vite** | Mature ecosystem for polished UI, animations, drag-and-drop, and first-class RTL/bidi CSS (`dir="auto"`) for Persian alongside English. |
+| Audio decoding & resampling | `symphonia` (pure Rust) + `rubato` | Cross-platform local decoding (MP3, M4A, AAC, OGG, FLAC, WAV) and resampling to mono 16 kHz `f32` without bundling `ffmpeg`. |
+| Live mic capture | `cpal` | Cross-platform Rust audio input (CoreAudio on macOS, Oboe/AAudio on Android) feeding `tinyasr::Session` off the UI thread. |
+| Target platforms | Apple Silicon macOS first; Android next; others later | Reuses Rust core and web UI across desktop and mobile where practical. |
+| Default git branch | `main` | Locked in root commit (`e16d3ab`). |
 
 ## Architecture & Directory Layout
 
-Target top-level layout (created incrementally as phases ship; do not scaffold empty platform dirs early):
+Created incrementally as phases ship (do not scaffold empty platform dirs early):
 
-- `specs/` — Living constitution (`mission.md`, `tech-stack.md`, `roadmap.md`) and dated feature specs (`specs/YYYY-MM-DD-<feature-name>/`).
-- `backlog/` — Research spikes and unscheduled trade-off notes (created when Phase 1 spike runs).
-- Platform wrapper directories (e.g., `apps/` or `<platform>/`, finalized in Phase 1 based on whether the UI is shared across platforms or split per platform).
-- Keep upstream `dkaraush/tinyasr` integration pinned to a specific commit/tag (submodule, vendored release, or Cargo dependency—decided in Phase 1).
+- `specs/` — Living constitution (`mission.md`, `tech-stack.md`, `roadmap.md`), dated feature specs (`specs/YYYY-MM-DD-<feature-name>/` including optional `research.md`), and optional unscheduled notes in `specs/research/`.
+- `vendor/tinyasr/` — Pinned upstream `dkaraush/tinyasr` source subset (added in Phase 2, excluding `models/` and `web/`).
+- `crates/` — Shared Rust workspace crates (e.g., `tinyasr-core` wrapping model download/cache/integrity, audio decode/resample, mic capture, and `Transcription`/`Session` workers).
+- `apps/desktop/` — Tauri v2 app (React + TypeScript + Vite frontend in `apps/desktop/src/`, Tauri Rust host in `apps/desktop/src-tauri/`).
 
 ## Runtime Contracts (`tinyasr` API v10)
 
 - **Audio format:** Mono `float32`, `16 kHz`, normalized to `[-1, 1]`. Non-WAV inputs must be decoded and resampled locally before inference.
-- **Model files:** Runtime expects **uncompressed** `.tzf` / `.tpar` bytes; the app downloads `.gz` archives on demand and gunzips them locally (prefer `tinyasr_load_file` disk-streaming where supported to avoid duplicating model RAM).
+- **Model files:** Runtime expects **uncompressed** `.tzf` / `.tpar` bytes plus `silero_vad.onnx`; the app downloads `.gz` archives on demand and gunzips them locally (prefer `Models::load_file` disk-streaming).
 - **Language rule (API v10):** Pass **exactly one** valid language/variant code per recognition (never `NULL`, empty string, or comma-separated list). Use `tinylid_detect` first if auto-detection is enabled.
-- **Modes:** `tinyasr_file_*` for recorded audio (full-context pass, bounded memory) and `tinyasr_session_*` for live mic streaming (real-time partials + pause re-decoding + Silero VAD/EOU).
+- **Modes:** `tinyasr::Transcription` (`tinyasr_file_*`) for recorded audio (full-context pass, bounded memory) and `tinyasr::Session` (`tinyasr_session_*`) for live mic streaming (real-time partials + pause re-decoding + Silero VAD/EOU).
+- **Threading default (Apple Silicon):** Default to `min(4, hw.perflevel0.physicalcpu)` threads rather than all P-cores; on M1 Pro, 4 threads outperformed 8 threads on short clips (67.2× vs 46.5× RT on `en-ru-uk`) and nearly matched 8 threads on longer Zapformer runs (31.8× vs 34.2× RT on `fa`). Output is byte-identical across thread counts.
+- **RTL & multilingual UI:** Treat `dir="auto"` / bidi layout and mixed English/Persian copy/export as core UI requirements from Phase 2 onward.
 
 ## Data / Persistence
 
@@ -36,29 +42,33 @@ Target top-level layout (created incrementally as phases ship; do not scaffold e
 
 ## Testing & Verification
 
-- **Phase 1 baseline:** Verify `dkaraush/tinyasr` builds cleanly on Apple Silicon and transcribes a known audio fixture with a downloaded `.tzf.gz` pack via exact CLI/automated smoke check.
-- **App checks (locked in Phase 1):** Define exact lint, typecheck, unit test, and build commands here once the UI stack is chosen.
+- **Phase 1 baseline (verified 2026-12-31 on M1 Pro, Rust 1.101.0):** `tinyasr` built in 17.90 s (1.1 MiB smoke binary; `libtinyasr.a` 22 MiB in 11.63 s) and accurately transcribed English (`en-ru-uk`, `en-fa`) and Persian (`fa`, `en-fa`) fixtures at 31.8×–79.8× RT (4 threads).
+- **App checks (wired in Phase 2 scaffold):**
+  - Rust: `cargo fmt --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`
+  - Frontend (`apps/desktop`): `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`
+  - Desktop build: `npm run tauri build` (or dev smoke launch via `npm run tauri dev`)
 
 ## Tooling & Coding Rules
 
-- Keep dependencies minimal and versions pinned via lockfiles committed to git.
-- Respect `specs/tech-stack.md` exclusions; record any new runtime/UI library decision in `backlog/` before updating this file.
+- Keep dependencies minimal and versions pinned via committed lockfiles (`Cargo.lock`, `package-lock.json`).
+- Respect `specs/tech-stack.md` exclusions; record any new runtime/UI library decision in the phase spec's `research.md` (or `specs/research/YYYY-MM-DD-<topic>.md` if unscheduled) before updating this file.
 - Never commit downloaded models, test recordings with private audio, API keys, or build artifacts.
-- End git commit messages cleanly; keep `specs/` updated in the same change whenever architecture or tooling shifts.
+- Follow Conventional Commits v1.0.0; keep `specs/` updated in the same change whenever architecture or tooling shifts.
 
 ## What We Are Not Using
 
 - **Cloud ASR APIs or fallback** — Product promise is 100% on-device inference.
 - **Bundled `.tzf.gz` / float32 weights in git or base installers** — Keeps repo and downloads small; models are fetched on demand.
-- **Training/ML dependencies (PyTorch, `k2`, `icefall`)** — Out of scope; this repo consumes exported inference models only.
+- **Plain `git submodule` for `dkaraush/tinyasr`** — Pulls ~1.3 GiB of committed models from upstream.
+- **Training/ML dependencies (PyTorch, `k2`, `icefall`) or bundled `ffmpeg`** — Out of scope / unnecessary with pure-Rust `symphonia`.
 - **Language-only SDK packages as standalone targets** — Repo is organized around platform apps/wrappers, not Python/Node bindings.
-- **Premature multi-platform abstractions** — Don't build heavy shared frameworks before Apple Silicon works well and Android is actually planned.
+- **Flutter / Electron / macOS-only SwiftUI for primary app** — Rejected in Phase 1 spike in favor of Tauri v2 + direct Rust linkage.
 
 ## Known Gaps / Future Considerations
 
-- Exact cross-platform UI framework (and whether it also covers Android cleanly) is **open pending Phase 1 spike**.
-- Test runner, linter, formatter, and CI workflow are **not yet configured**.
-- Audio decoding/resampling library for compressed formats (MP3, M4A, OGG, FLAC, Opus) needs selection before Phase 3.
-- Model download integrity verification (SHA-256 / manifest pinning) and upstream version-update handling need specification before Phase 2.
-- macOS code signing, notarization, and release packaging (DMG/Homebrew) are deferred to Phase 5.
+- Global `rustup`/`cargo` is **not yet installed** on the owner's machine (Phase 1 used isolated scratch storage); install before scaffolding Phase 2.
+- Exact frontend linter/formatter/test packages (ESLint/Biome, Vitest, etc.) and CI workflow will be pinned during Phase 2 scaffolding.
+- Model download integrity verification (SHA-256 / manifest pinning) and upstream version-update handling need specification before Phase 2 implementation.
+- Peak RSS on `fa.tzf` measured **~243 MiB** via `/usr/bin/time -l` (higher than upstream README's ~100–120 MiB estimate); verify steady-state vs load peak in Phase 2/5.
+- macOS code signing, notarization, and release packaging (DMG/Homebrew) are deferred to Phase 5; Android SDK/NDK setup is deferred to Phase 6.
 - Community GPU/Metal port (`infosave/TinyASR-cmf`) is unverified here; only spike if CPU runtime speed or battery usage falls short.

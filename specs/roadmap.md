@@ -8,9 +8,9 @@ Phases are intentionally small — each should be shippable and reviewable in on
 
 **Goal:** Prove `dkaraush/tinyasr` inference on Apple Silicon and lock the UI/test stack in `specs/tech-stack.md`.
 
-- [ ] Document cross-platform UI options (e.g., Tauri, Flutter, native SwiftUI fallback) and `tinyasr` linking approach in `backlog/`
-- [ ] Build `dkaraush/tinyasr` on Apple Silicon and run a reproducible smoke transcription on a sample audio file with a downloaded `.tzf.gz` pack
-- [ ] Choose and record the UI framework, repo directory layout, audio decoding approach, lint/test/build commands, and default branch decision in `specs/tech-stack.md`
+- [x] Document cross-platform UI options (e.g., Tauri, Flutter, native SwiftUI fallback) and `tinyasr` linking approach in `specs/2026-12-31-apple-silicon-runtime-spike/research.md`
+- [x] Build `dkaraush/tinyasr` on Apple Silicon and run a reproducible smoke transcription on a sample audio file with a downloaded `.tzf.gz` pack
+- [x] Choose and record the UI framework, repo directory layout, audio decoding approach, lint/test/build commands, and default branch decision in `specs/tech-stack.md`
 
 ---
 

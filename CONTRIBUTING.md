@@ -12,7 +12,7 @@ Read the living specs so your change matches the project direction and constrain
 
 ## Spec-Driven Workflow
 
-- Capture new architecture/tooling spikes in `backlog/YYYY-MM-DD-<topic>.md`.
+- Capture phase-scoped spike/research notes inside `specs/YYYY-MM-DD-<feature-name>/research.md`, and unscheduled standalone research in `specs/research/YYYY-MM-DD-<topic>.md`.
 - Plan approved features under `specs/YYYY-MM-DD-<feature-name>/` (`requirements.md`, `plan.md`, `validation.md`).
 - Keep `specs/tech-stack.md` and `specs/roadmap.md` updated in the same change whenever architecture, tooling, or phase status changes.
 
@@ -37,4 +37,4 @@ Common types: `feat`, `fix`, `docs`, `chore`, `refactor`, `perf`, `test`, `build
 
 - Describe what changed and why.
 - List the exact build/test/verification checks you ran (and any checks you could not run).
-- Update `CHANGELOG.md` under `[Unreleased]` for user-visible changes.
+- Update `CHANGELOG.md` under the matching `## YYYY-MM-DD` section (newest first) for user-visible changes.
