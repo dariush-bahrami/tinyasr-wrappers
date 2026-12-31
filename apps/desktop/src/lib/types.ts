@@ -18,6 +18,28 @@ export type TranscriptionStage =
   | "cancelled"
   | "error";
 
+export type LiveStage = "loading_model" | "listening" | "finalizing" | "completed" | "error";
+
+export type TranscribeInputMode = "file" | "mic";
+
+export interface AudioInputDevice {
+  id: string;
+  name: string;
+  is_default: boolean;
+}
+
+export interface LiveTranscriptEvent {
+  stage: LiveStage;
+  committed_text: string;
+  partial_text: string;
+  level: number;
+  duration_secs: number;
+  device_name: string;
+  silence_warning: boolean;
+  message?: string;
+  result?: TranscriptResult;
+}
+
 export interface LanguageInfo {
   code: string;
   name: string;

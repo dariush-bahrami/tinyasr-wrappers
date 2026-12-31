@@ -7,6 +7,11 @@ use tauri::{AppHandle, Emitter, State};
 use tempfile::NamedTempFile;
 use tinyasr_core::audio::decode_to_mono_16k;
 use tinyasr_core::catalog::ModelCatalog;
+use tinyasr_core::live::{LiveSessionRequest, LiveStage, LiveTranscriptEvent, run_live_session};
+use tinyasr_core::mic::{
+    AudioInputDevice, MicStreamHandle, list_input_devices as core_list_input_devices,
+    start_mic_capture,
+};
 use tinyasr_core::model_manager::{
     DownloadRegistry, ModelEntry, delete_model as core_delete_model,
     download_model as core_download_model, installed_path, list_models as core_list_models,
@@ -27,6 +32,7 @@ use tokio_util::sync::CancellationToken;
 
 pub const DOWNLOAD_PROGRESS_EVENT: &str = "model-download-progress";
 pub const TRANSCRIPTION_PROGRESS_EVENT: &str = "transcription-progress";
+pub const LIVE_TRANSCRIPTION_EVENT: &str = "live-transcription-event";
 
 pub struct AppState {
     pub catalog: Arc<ModelCatalog>,
@@ -37,6 +43,7 @@ pub struct AppState {
     pub default_models_dir: PathBuf,
     pub model_cache: Arc<StdMutex<ModelCache>>,
     pub active_transcription: Arc<Mutex<Option<CancellationToken>>>,
+    pub active_mic: Arc<Mutex<Option<MicStreamHandle>>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -146,6 +153,11 @@ pub async fn delete_model(
     state: State<'_, AppState>,
     pack_id: String,
 ) -> Result<AppStateSnapshot, String> {
+    if state.active_transcription.lock().await.is_some() {
+        return Err(
+            "Stop the active transcription or recording before deleting a model.".to_string(),
+        );
+    }
     let mut settings = state.settings.lock().await;
     let models_dir = PathBuf::from(&settings.models_dir);
     core_delete_model(&state.catalog, &models_dir, &pack_id).map_err(map_err)?;
@@ -196,6 +208,11 @@ pub async fn update_settings(
     state: State<'_, AppState>,
     payload: UpdateSettingsPayload,
 ) -> Result<AppStateSnapshot, String> {
+    if state.active_transcription.lock().await.is_some() {
+        return Err(
+            "Stop the active transcription or recording before changing settings.".to_string(),
+        );
+    }
     let mut settings = state.settings.lock().await;
     let prev_dir = settings.models_dir.clone();
     let prev_threads = settings.threads;
@@ -449,6 +466,226 @@ pub async fn cancel_transcription(state: State<'_, AppState>) -> Result<bool, St
     } else {
         Ok(false)
     }
+}
+
+#[tauri::command]
+pub async fn list_input_devices() -> Result<Vec<AudioInputDevice>, String> {
+    tokio::task::spawn_blocking(core_list_input_devices)
+        .await
+        .map_err(|e| format!("failed to list microphones: {e}"))?
+        .map_err(map_err)
+}
+
+#[tauri::command]
+pub async fn start_live_transcription(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    device_id: Option<String>,
+) -> Result<(), String> {
+    let (pack_id, lang_code, asr_path, vad_path, threads) = {
+        let settings = state.settings.lock().await;
+        let pack_id = settings.selected_pack_id.clone().ok_or_else(|| {
+            "Select an installed model and language before recording.".to_string()
+        })?;
+        let lang_code = settings
+            .selected_lang_code
+            .clone()
+            .ok_or_else(|| "Select a language variant before recording.".to_string())?;
+
+        state
+            .catalog
+            .validate_language_selection(&pack_id, &lang_code)
+            .map_err(map_err)?;
+
+        let models_dir = PathBuf::from(&settings.models_dir);
+        let asr_asset = state
+            .catalog
+            .get(&pack_id)
+            .ok_or_else(|| CoreError::UnknownPack(pack_id.clone()).to_string())?;
+        let asr_path = installed_path(&models_dir, asr_asset).map_err(map_err)?;
+        if !asr_path.is_file() {
+            return Err(CoreError::PackNotInstalled(pack_id).to_string());
+        }
+        let vad_asset = state.catalog.vad_asset().map_err(map_err)?;
+        let vad_path = installed_path(&models_dir, vad_asset).map_err(map_err)?;
+        if !vad_path.is_file() {
+            return Err(
+                "Silero VAD file is missing. Reinstall the model pack from Models.".to_string(),
+            );
+        }
+
+        (pack_id, lang_code, asr_path, vad_path, settings.threads)
+    };
+
+    let token = {
+        let mut active = state.active_transcription.lock().await;
+        if active.is_some() {
+            return Err(CoreError::TranscriptionInProgress.to_string());
+        }
+        let t = CancellationToken::new();
+        *active = Some(t.clone());
+        t
+    };
+
+    let capture = match start_mic_capture(device_id.as_deref()) {
+        Ok(c) => c,
+        Err(err) => {
+            let mut active = state.active_transcription.lock().await;
+            *active = None;
+            return Err(err.to_string());
+        }
+    };
+
+    let device_name = capture.handle.device_name.clone();
+    let source_sample_rate = capture.handle.sample_rate;
+    let source_channels = capture.handle.channels;
+    {
+        let mut mic_slot = state.active_mic.lock().await;
+        *mic_slot = Some(capture.handle);
+    }
+
+    let model_cache = Arc::clone(&state.model_cache);
+    let active_slot = Arc::clone(&state.active_transcription);
+    let mic_slot = Arc::clone(&state.active_mic);
+    let sample_rx = capture.sample_rx;
+    let error_rx = capture.error_rx;
+
+    tauri::async_runtime::spawn(async move {
+        let app_job = app.clone();
+        let device_job = device_name.clone();
+        let token_job = token.clone();
+
+        let join_res = tokio::task::spawn_blocking(move || -> Result<_, CoreError> {
+            let key = CacheKey {
+                pack_id: pack_id.clone(),
+                asr_path,
+                vad_path,
+                threads,
+            };
+            let models = {
+                let mut cache = model_cache
+                    .lock()
+                    .map_err(|_| CoreError::Task("model cache lock poisoned".to_string()))?;
+                if !cache.matches(&key) {
+                    let _ = app_job.emit(
+                        LIVE_TRANSCRIPTION_EVENT,
+                        LiveTranscriptEvent {
+                            stage: LiveStage::LoadingModel,
+                            committed_text: String::new(),
+                            partial_text: String::new(),
+                            level: 0.0,
+                            duration_secs: 0.0,
+                            device_name: device_job.clone(),
+                            silence_warning: false,
+                            message: None,
+                            result: None,
+                        },
+                    );
+                }
+                cache.get_or_load(key)?.0
+            };
+
+            let app_emit = app_job.clone();
+            run_live_session(
+                LiveSessionRequest {
+                    models: &models,
+                    pack_id: &pack_id,
+                    lang_code: &lang_code,
+                    device_name: &device_job,
+                    source_sample_rate,
+                    source_channels,
+                },
+                &sample_rx,
+                &error_rx,
+                &token_job,
+                move |event| {
+                    let _ = app_emit.emit(LIVE_TRANSCRIPTION_EVENT, event);
+                },
+            )
+        })
+        .await;
+
+        // Release hardware mic and active job slot regardless of outcome.
+        {
+            let mut mic = mic_slot.lock().await;
+            *mic = None;
+        }
+        {
+            let mut active = active_slot.lock().await;
+            *active = None;
+        }
+
+        match join_res {
+            Ok(Ok(result)) => {
+                let _ = app.emit(
+                    LIVE_TRANSCRIPTION_EVENT,
+                    LiveTranscriptEvent {
+                        stage: LiveStage::Completed,
+                        committed_text: result.text.clone(),
+                        partial_text: String::new(),
+                        level: 0.0,
+                        duration_secs: result.duration_secs,
+                        device_name,
+                        silence_warning: false,
+                        message: None,
+                        result: Some(result),
+                    },
+                );
+            }
+            Ok(Err(err)) => {
+                let _ = app.emit(
+                    LIVE_TRANSCRIPTION_EVENT,
+                    LiveTranscriptEvent {
+                        stage: LiveStage::Error,
+                        committed_text: String::new(),
+                        partial_text: String::new(),
+                        level: 0.0,
+                        duration_secs: 0.0,
+                        device_name,
+                        silence_warning: false,
+                        message: Some(err.to_string()),
+                        result: None,
+                    },
+                );
+            }
+            Err(err) => {
+                let _ = app.emit(
+                    LIVE_TRANSCRIPTION_EVENT,
+                    LiveTranscriptEvent {
+                        stage: LiveStage::Error,
+                        committed_text: String::new(),
+                        partial_text: String::new(),
+                        level: 0.0,
+                        duration_secs: 0.0,
+                        device_name,
+                        silence_warning: false,
+                        message: Some(format!("live transcription task failed: {err}")),
+                        result: None,
+                    },
+                );
+            }
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn stop_live_transcription(state: State<'_, AppState>) -> Result<bool, String> {
+    let stopped_mic = {
+        let mut mic = state.active_mic.lock().await;
+        mic.take().is_some()
+    };
+    let cancelled = {
+        let active = state.active_transcription.lock().await;
+        if let Some(ref token) = *active {
+            token.cancel();
+            true
+        } else {
+            false
+        }
+    };
+    Ok(stopped_mic || cancelled)
 }
 
 #[tauri::command]
