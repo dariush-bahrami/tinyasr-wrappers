@@ -1,33 +1,62 @@
 # tinyasr-wrappers
 
-Platform-focused, 100% on-device desktop and mobile apps wrapping [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) with the [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) runtime.
+Platform-focused, 100% on-device speech-to-text apps powered by Telegram's [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) models and the [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) runtime.
 
 ## Status
 
-Early planning — the repository constitution is bootstrapped in [`specs/`](specs/). No application code has been written yet.
+- **Phase 1 (Complete):** Apple Silicon runtime & stack spike (`specs/2026-12-31-apple-silicon-runtime-spike/research.md`).
+- **Phase 2 (In Progress):** Tauri v2 desktop app shell (`TinyASR`) and on-demand model manager with SHA-256 verification and exact API v10 single-language selection.
+- **Upcoming:** File transcription (Phase 3), live microphone streaming (Phase 4), polish & packaging (Phase 5), Android wrapper (Phase 6).
 
-- **Next milestone:** Phase 1 — Apple Silicon Runtime & Stack Spike (verify `dkaraush/tinyasr` locally and select the UI/test stack)
-- **Target platforms:** Apple Silicon macOS first, Android next, others later
+## Local Development (Apple Silicon macOS)
 
-## Goals
+Prerequisites:
+- macOS Command Line Tools (`clang`, `swift`)
+- Rust stable toolchain (`rustup`, `cargo`, `rustfmt`, `clippy`)
+- Node.js + `npm`
 
-- **On-device first:** Audio decoding, VAD, language detection, and transcription run locally on the user's hardware with no cloud fallback.
-- **Ergonomic UI:** Slick, responsive platform apps for both file transcription and live microphone streaming—not bare language bindings.
-- **On-demand models:** Keep installers small by downloading `.tzf.gz` model packs from `TelegramMessenger/TinyASR` on demand instead of committing weights to git.
+```bash
+# Install frontend dependencies
+cd apps/desktop
+npm install
+
+# Run desktop app in development mode
+npm run tauri dev
+
+# Build unsigned macOS .app bundle
+npm run tauri build -- --bundles app
+```
+
+### Verification Commands
+
+```bash
+# Rust workspace checks
+cargo fmt -p tinyasr-core -p tinyasr-desktop -- --check
+cargo clippy -p tinyasr-core -p tinyasr-desktop --no-deps --all-targets -- -D warnings
+cargo test --workspace
+
+# Frontend checks
+cd apps/desktop
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+## Model Storage & Privacy
+
+All downloaded models (`.tzf` and `silero_vad.onnx`) are fetched on demand from the pinned HuggingFace `TelegramMessenger/TinyASR` revision, verified via SHA-256 before extraction, and stored locally (macOS default: `~/Library/Application Support/com.tinyasr.desktop/models/`). Audio and model weights are never committed to this repo or uploaded to any cloud service.
 
 ## Documentation
 
-- [`specs/mission.md`](specs/mission.md) — Purpose, audience, design values, and non-goals
-- [`specs/tech-stack.md`](specs/tech-stack.md) — Runtime contracts (`tinyasr` API v10), layout, and open tooling decisions
-- [`specs/roadmap.md`](specs/roadmap.md) — Phased implementation plan
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Workflow, commit convention, and repo rules
-- [`CHANGELOG.md`](CHANGELOG.md) — Notable changes
+- [Mission](specs/mission.md)
+- [Tech Stack](specs/tech-stack.md)
+- [Roadmap](specs/roadmap.md)
+- [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
 
-## Upstream Credits
+## Upstream Credits & License
 
-- Models: [`TelegramMessenger/TinyASR`](https://huggingface.co/TelegramMessenger/TinyASR) (Apache 2.0)
-- Inference runtime: [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) (Apache 2.0)
-
-## License
-
-Licensed under the [Apache License, Version 2.0](LICENSE).
+- Inference engine: [`dkaraush/tinyasr`](https://github.com/dkaraush/tinyasr) (Apache-2.0, vendored source subset in `vendor/tinyasr/`)
+- Model weights: [`TelegramMessenger/TinyASR`](https://huggingface.co/TelegramMessenger/TinyASR) (Apache-2.0, downloaded on demand)
+- Repository license: [Apache-2.0](LICENSE)

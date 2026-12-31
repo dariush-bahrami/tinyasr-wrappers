@@ -8,9 +8,9 @@ Platform-oriented on-device ASR desktop/mobile applications built on top of `dka
 |---|---|---|
 | Inference engine | `dkaraush/tinyasr` (Apache 2.0, Rust 2024, API v10, `#![deny(unsafe_code)]`) | Zero external dependencies, fast ARM/x86/WASM SIMD CPU runtime with streaming + full-context modes, punctuation, timestamps, and Silero VAD. |
 | Runtime integration | Vendored source subset in `vendor/tinyasr/` (`Cargo.toml`, `src/`, `include/`, `LICENSE` — ~343 KiB, pinned to `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`) | Upstream publishes 0 GitHub releases and commits ~1.3 GiB of `models/` in git, so a plain submodule is impractical. Vendoring keeps clones fast and builds reproducible. |
-| Model source | `TelegramMessenger/TinyASR` (`.tzf.gz` INT4 packs + `silero_vad.onnx.gz`, optional `tinylid.bin.gz` / `tinypar.tpar.gz`) | 38 compact packs (~29–38 MiB gzipped each) covering 75 languages/script variants under Apache 2.0; downloaded on demand. |
+| Model source | HuggingFace `TelegramMessenger/TinyASR` (pinned revision `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239`) | 38 compact `.tzf.gz` packs (~29–38 MiB gzipped each, 100 API v10 language/dialect/script codes) + required `silero_vad.onnx.gz` with LFS SHA-256 digests; downloaded on demand via `crates/tinyasr-core/data/model_catalog.json`. |
 | App shell | **Tauri v2** (Rust backend + system webview) | Direct Rust crate linkage to `tinyasr` (no C FFI glue), tiny installer, macOS CLT-only builds (no full Xcode needed), and future Android mobile support reusing Rust crates and UI. |
-| Web UI | **React + TypeScript + Vite** | Mature ecosystem for polished UI, animations, drag-and-drop, and first-class RTL/bidi CSS (`dir="auto"`) for Persian alongside English. |
+| Web UI | **React 19 + TypeScript 5 + Vite 6 + Tailwind CSS 4** | Mature ecosystem for polished UI, system light/dark themes, animations, drag-and-drop, and first-class RTL/bidi CSS (`dir="auto"`) for Persian alongside English. |
 | Audio decoding & resampling | `symphonia` (pure Rust) + `rubato` | Cross-platform local decoding (MP3, M4A, AAC, OGG, FLAC, WAV) and resampling to mono 16 kHz `f32` without bundling `ffmpeg`. |
 | Live mic capture | `cpal` | Cross-platform Rust audio input (CoreAudio on macOS, Oboe/AAudio on Android) feeding `tinyasr::Session` off the UI thread. |
 | Target platforms | Apple Silicon macOS first; Android next; others later | Reuses Rust core and web UI across desktop and mobile where practical. |
@@ -21,8 +21,9 @@ Platform-oriented on-device ASR desktop/mobile applications built on top of `dka
 Created incrementally as phases ship (do not scaffold empty platform dirs early):
 
 - `specs/` — Living constitution (`mission.md`, `tech-stack.md`, `roadmap.md`), dated feature specs (`specs/YYYY-MM-DD-<feature-name>/` including optional `research.md`), and optional unscheduled notes in `specs/research/`.
-- `vendor/tinyasr/` — Pinned upstream `dkaraush/tinyasr` source subset (added in Phase 2, excluding `models/` and `web/`).
-- `crates/` — Shared Rust workspace crates (e.g., `tinyasr-core` wrapping model download/cache/integrity, audio decode/resample, mic capture, and `Transcription`/`Session` workers).
+- `vendor/tinyasr/` — Pinned upstream `dkaraush/tinyasr` source subset (`c2e03f26442ab2e4b9e14c3919a85eede2f86d84`, excluding `models/` and `web/`), with `VENDORED.md` update notes.
+- `crates/tinyasr-core/` — Shared Rust crate wrapping the pinned model catalog (`data/model_catalog.json`), API v10 single-language validation, settings persistence, and atomic download/SHA-256/gunzip/cancel/delete (`reqwest` + `rustls`, `flate2`, `sha2`, `tokio`).
+- `scripts/generate_model_catalog.py` — Reproducible generator for `crates/tinyasr-core/data/model_catalog.json` from HuggingFace tree & config metadata.
 - `apps/desktop/` — Tauri v2 app (React + TypeScript + Vite frontend in `apps/desktop/src/`, Tauri Rust host in `apps/desktop/src-tauri/`).
 
 ## Runtime Contracts (`tinyasr` API v10)
@@ -43,10 +44,10 @@ Created incrementally as phases ship (do not scaffold empty platform dirs early)
 ## Testing & Verification
 
 - **Phase 1 baseline (verified 2026-12-31 on M1 Pro, Rust 1.101.0):** `tinyasr` built in 17.90 s (1.1 MiB smoke binary; `libtinyasr.a` 22 MiB in 11.63 s) and accurately transcribed English (`en-ru-uk`, `en-fa`) and Persian (`fa`, `en-fa`) fixtures at 31.8×–79.8× RT (4 threads).
-- **App checks (wired in Phase 2 scaffold):**
-  - Rust: `cargo fmt --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`
-  - Frontend (`apps/desktop`): `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`
-  - Desktop build: `npm run tauri build` (or dev smoke launch via `npm run tauri dev`)
+- **App checks (wired in Phase 2):**
+  - Rust: `cargo fmt -p tinyasr-core -p tinyasr-desktop -- --check`, `cargo clippy -p tinyasr-core -p tinyasr-desktop --no-deps --all-targets -- -D warnings`, `cargo test --workspace`
+  - Frontend (`apps/desktop`): `npm run typecheck` (`tsc --noEmit`), `npm run lint` (Biome `1.9.4`), `npm test` (Vitest `3`), `npm run build` (Vite `6`)
+  - Desktop build: `npm run tauri build -- --bundles app` (or dev launch via `npm run tauri dev`)
 
 ## Tooling & Coding Rules
 
@@ -66,9 +67,8 @@ Created incrementally as phases ship (do not scaffold empty platform dirs early)
 
 ## Known Gaps / Future Considerations
 
-- Global `rustup`/`cargo` is **not yet installed** on the owner's machine (Phase 1 used isolated scratch storage); install before scaffolding Phase 2.
-- Exact frontend linter/formatter/test packages (ESLint/Biome, Vitest, etc.) and CI workflow will be pinned during Phase 2 scaffolding.
-- Model download integrity verification (SHA-256 / manifest pinning) and upstream version-update handling need specification before Phase 2 implementation.
+- GitHub Actions CI workflow is not yet configured (planned for Phase 5 or dedicated infra work).
+- Upstream catalog update/refresh notifications (beyond pinned HF revision `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239`) are deferred to Later / Unscheduled.
 - Peak RSS on `fa.tzf` measured **~243 MiB** via `/usr/bin/time -l` (higher than upstream README's ~100–120 MiB estimate); verify steady-state vs load peak in Phase 2/5.
 - macOS code signing, notarization, and release packaging (DMG/Homebrew) are deferred to Phase 5; Android SDK/NDK setup is deferred to Phase 6.
 - Community GPU/Metal port (`infosave/TinyASR-cmf`) is unverified here; only spike if CPU runtime speed or battery usage falls short.

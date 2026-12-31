@@ -4,25 +4,25 @@ Implementation is complete and ready to merge when all applicable checks below p
 
 ## Automated Checks
 
-- [ ] `cargo fmt --check` exits `0` with no formatting diffs
-- [ ] `cargo clippy --workspace --all-targets` exits `0` with no warnings from workspace crates (note: upstream `vendor/tinyasr` may emit 1 pre-existing `dead_code` warning on `LangInfo::code0`)
-- [ ] `cargo test --workspace` exits `0` with no failures
-- [ ] `cd apps/desktop && npm run typecheck` exits `0` with no errors
-- [ ] `cd apps/desktop && npm run lint` (Biome check) exits `0` with no errors
-- [ ] `cd apps/desktop && npm test` (Vitest) exits `0` with no failures
-- [ ] `cd apps/desktop && npm run build` (Vite production bundle) exits `0`
-- [ ] `cd apps/desktop && npm run tauri build -- --no-bundle` (or full `tauri build` if fast) exits `0` producing a runnable Apple Silicon binary
+- [x] `cargo fmt -p tinyasr-core -p tinyasr-desktop -- --check` exits `0` with no formatting diffs
+- [x] `cargo clippy -p tinyasr-core -p tinyasr-desktop --no-deps --all-targets -- -D warnings` exits `0` with no warnings from workspace crates (upstream `vendor/tinyasr` emits 1 pre-existing `dead_code` warning on `LangInfo::code0`)
+- [x] `cargo test --workspace` exits `0` (31 upstream `tinyasr` tests + 2 doctests + 7 `tinyasr-core` tests passed)
+- [x] `cd apps/desktop && npm run typecheck` exits `0` with no errors
+- [x] `cd apps/desktop && npm run lint` (Biome check) exits `0` with no errors (13 files checked)
+- [x] `cd apps/desktop && npm test` (Vitest) exits `0` (8/8 tests passed)
+- [x] `cd apps/desktop && npm run build` (Vite production bundle) exits `0`
+- [x] `cd apps/desktop && npm run tauri build -- --bundles app` exits `0` producing `target/release/bundle/macos/TinyASR.app` (7.87 MiB arm64 Mach-O; startup smoke test stayed alive >2 s)
 
 ### Specific Test Coverage Required
 
-- [ ] `model_catalog.json` contains all 38 `.tzf.gz` ASR packs + `silero_vad.onnx.gz`, pinned revision SHA, 64-hex SHA-256 digests, and valid unique API v10 single-language codes for every ASR pack
-- [ ] `validate_language_selection` accepts a valid single code (e.g., `fa` in `fa`, `en` in `en-fa`), and rejects `""`, `" "`, `"en,fa"`, unknown codes, and `"silero_vad"`
-- [ ] `model_manager` mock-server test verifies downloading a pack auto-fetches `silero_vad.onnx.gz` when missing, verifies SHA-256, gunzips, and atomically installs both files
-- [ ] `model_manager` mock-server test verifies SHA-256 mismatch fails loudly, deletes `.part`, and does not create an installed file
-- [ ] `model_manager` test verifies cancelling an in-flight download stops transfer and cleans up `.part`
-- [ ] `model_manager` test verifies deleting an installed pack removes the file and clears `selected_pack_id` / `selected_lang_code` when that pack was active
-- [ ] `settings` test verifies atomic save/load round-trip and clamping/rejecting invalid thread counts (`0`, `>64`)
-- [ ] Frontend tests cover Models filtering (including English + Persian/RTL labels), progress stages, single-language variant selection, and Transcribe placeholder empty/ready states
+- [x] `model_catalog.json` contains all 38 `.tzf.gz` ASR packs + `silero_vad.onnx.gz`, pinned revision SHA, 64-hex SHA-256 digests, and valid unique API v10 single-language codes for every ASR pack
+- [x] `validate_language_selection` accepts a valid single code (e.g., `fa` in `fa`, `en` in `en-fa`), and rejects `""`, `" "`, `"en,fa"`, unknown codes, and `"silero_vad"`
+- [x] `model_manager` mock-server test verifies downloading a pack auto-fetches `silero_vad.onnx.gz` when missing, verifies SHA-256, gunzips, and atomically installs both files
+- [x] `model_manager` mock-server test verifies SHA-256 mismatch fails loudly, deletes `.part`, and does not create an installed file
+- [x] `model_manager` test verifies cancelling an in-flight download stops transfer and cleans up `.part`
+- [x] `model_manager` test verifies deleting an installed pack removes the file and clears `selected_pack_id` / `selected_lang_code` when that pack was active
+- [x] `settings` test verifies atomic save/load round-trip and clamping/rejecting invalid thread counts (`0`, `>64`)
+- [x] Frontend tests cover Models filtering (including English + Persian/RTL labels), progress stages, single-language variant selection, and Transcribe placeholder empty/ready states
 
 ## Manual Checks
 
