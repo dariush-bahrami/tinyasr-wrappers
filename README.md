@@ -155,7 +155,7 @@ CI runs all of these checks plus macOS `arm64` `.dmg` and Android `arm64-v8a` `.
 - **Phase 3 (Complete):** File transcription workflow.
 - **Phase 4 (Complete):** Live mic recording & streaming.
 - **Phase 5 (Complete):** Ergonomics, polish, CI, and Apple Silicon `.app`/`.dmg` packaging.
-- **Phase 6 (In Progress):** Android `arm64-v8a` wrapper (shared Tauri v2 + React UI, GitHub Actions APK build).
+- **Phase 6 (Complete — real-device test deferred):** Android `arm64-v8a` wrapper (shared Tauri v2 + React UI, GitHub Actions APK build and `v*` GitHub Releases).
 - **Upcoming:** Signed releases & platform polish.
 
 ## Documentation
