@@ -5,7 +5,9 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { SUPPORTED_AUDIO_EXTENSIONS, defaultTranscriptFilename } from "./format";
 import type {
   AppStateSnapshot,
+  AudioInputDevice,
   DownloadProgress,
+  LiveTranscriptEvent,
   ModelEntry,
   TranscriptionProgress,
   UpdateSettingsPayload,
@@ -13,6 +15,7 @@ import type {
 
 export const DOWNLOAD_PROGRESS_EVENT = "model-download-progress";
 export const TRANSCRIPTION_PROGRESS_EVENT = "transcription-progress";
+export const LIVE_TRANSCRIPTION_EVENT = "live-transcription-event";
 
 export function getAppState(): Promise<AppStateSnapshot> {
   return invoke<AppStateSnapshot>("get_app_state");
@@ -51,6 +54,18 @@ export function transcribeFile(filePath: string): Promise<void> {
 
 export function cancelTranscription(): Promise<boolean> {
   return invoke<boolean>("cancel_transcription");
+}
+
+export function listInputDevices(): Promise<AudioInputDevice[]> {
+  return invoke<AudioInputDevice[]>("list_input_devices");
+}
+
+export function startLiveTranscription(deviceId?: string | null): Promise<void> {
+  return invoke<void>("start_live_transcription", { deviceId: deviceId ?? null });
+}
+
+export function stopLiveTranscription(): Promise<boolean> {
+  return invoke<boolean>("stop_live_transcription");
 }
 
 export function writeTranscriptFile(path: string, content: string): Promise<void> {
@@ -110,6 +125,14 @@ export function onTranscriptionProgress(
   handler: (progress: TranscriptionProgress) => void,
 ): Promise<UnlistenFn> {
   return listen<TranscriptionProgress>(TRANSCRIPTION_PROGRESS_EVENT, (event) => {
+    handler(event.payload);
+  });
+}
+
+export function onLiveTranscriptionEvent(
+  handler: (event: LiveTranscriptEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<LiveTranscriptEvent>(LIVE_TRANSCRIPTION_EVENT, (event) => {
     handler(event.payload);
   });
 }

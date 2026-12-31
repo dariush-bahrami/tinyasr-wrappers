@@ -36,6 +36,7 @@ pub fn run() {
                 default_models_dir,
                 model_cache: Arc::new(StdMutex::new(ModelCache::new())),
                 active_transcription: Arc::new(Mutex::new(None)),
+                active_mic: Arc::new(Mutex::new(None)),
             });
             Ok(())
         })
@@ -49,6 +50,9 @@ pub fn run() {
             commands::update_settings,
             commands::transcribe_file,
             commands::cancel_transcription,
+            commands::list_input_devices,
+            commands::start_live_transcription,
+            commands::stop_live_transcription,
             commands::write_transcript_file,
         ])
         .run(tauri::generate_context!())

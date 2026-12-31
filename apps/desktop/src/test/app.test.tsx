@@ -8,7 +8,12 @@ import {
   formatTranscriptOutput,
   isSupportedAudioFile,
 } from "../lib/format";
-import type { AppStateSnapshot, ModelEntry, TranscriptResult } from "../lib/types";
+import type {
+  AppStateSnapshot,
+  AudioInputDevice,
+  ModelEntry,
+  TranscriptResult,
+} from "../lib/types";
 import { ModelsView } from "../views/ModelsView";
 import { SettingsView } from "../views/SettingsView";
 import { TranscribeView } from "../views/TranscribeView";
@@ -220,11 +225,30 @@ describe("ModelsView", () => {
   });
 });
 
+const SAMPLE_DEVICES: AudioInputDevice[] = [
+  { id: "MacBook Pro Microphone", name: "MacBook Pro Microphone", is_default: true },
+  { id: "USB Headset", name: "USB Headset", is_default: false },
+];
+
+const DEFAULT_TRANSCRIBE_PROPS = {
+  inputMode: "file" as const,
+  onChangeInputMode: vi.fn(),
+  inputDevices: SAMPLE_DEVICES,
+  selectedDeviceId: "MacBook Pro Microphone",
+  loadingDevices: false,
+  onSelectDevice: vi.fn(),
+  onRefreshDevices: vi.fn(),
+  liveEvent: null,
+  onStartLive: vi.fn(),
+  onStopLive: vi.fn(),
+};
+
 describe("TranscribeView", () => {
   it("shows model CTA when no model is selected", () => {
     const onGoToModels = vi.fn();
     render(
       <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
         activeModel={null}
         activeLanguage={null}
         progress={null}
@@ -245,10 +269,120 @@ describe("TranscribeView", () => {
     expect(onGoToModels).toHaveBeenCalled();
   });
 
+  it("switches to Microphone mode, selects a device, and starts recording", () => {
+    const onChangeInputMode = vi.fn();
+    const onSelectDevice = vi.fn();
+    const onStartLive = vi.fn();
+
+    const { rerender } = render(
+      <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
+        activeModel={SAMPLE_MODELS[2]}
+        activeLanguage={SAMPLE_MODELS[2].languages[0]}
+        onChangeInputMode={onChangeInputMode}
+        onSelectDevice={onSelectDevice}
+        onStartLive={onStartLive}
+        progress={null}
+        result={null}
+        error={null}
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
+        onGoToModels={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /Microphone/i }));
+    expect(onChangeInputMode).toHaveBeenCalledWith("mic");
+
+    rerender(
+      <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
+        inputMode="mic"
+        activeModel={SAMPLE_MODELS[2]}
+        activeLanguage={SAMPLE_MODELS[2].languages[0]}
+        onChangeInputMode={onChangeInputMode}
+        onSelectDevice={onSelectDevice}
+        onStartLive={onStartLive}
+        progress={null}
+        result={null}
+        error={null}
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
+        onGoToModels={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Microphone device"), {
+      target: { value: "USB Headset" },
+    });
+    expect(onSelectDevice).toHaveBeenCalledWith("USB Headset");
+
+    fireEvent.click(screen.getByRole("button", { name: /Start Recording/i }));
+    expect(onStartLive).toHaveBeenCalledWith("MacBook Pro Microphone");
+  });
+
+  it("renders live listening state with level meter, RTL partials, silence warning, and Stop", () => {
+    const onStopLive = vi.fn();
+    render(
+      <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
+        inputMode="mic"
+        activeModel={SAMPLE_MODELS[2]}
+        activeLanguage={SAMPLE_MODELS[2].languages[1]}
+        liveEvent={{
+          stage: "listening",
+          committed_text: "سلام دنیا.",
+          partial_text: "این تست زنده است",
+          level: 0.65,
+          duration_secs: 12.4,
+          device_name: "MacBook Pro Microphone",
+          silence_warning: true,
+        }}
+        onStopLive={onStopLive}
+        progress={null}
+        result={null}
+        error={null}
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
+        onGoToModels={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Listening...")).toBeInTheDocument();
+    expect(screen.getByText("00:12")).toBeInTheDocument();
+    expect(screen.getByRole("meter", { name: "Microphone input level" })).toHaveAttribute(
+      "aria-valuenow",
+      "65",
+    );
+    expect(screen.getByText(/System Settings → Privacy & Security → Microphone/i)).toBeVisible();
+    const partial = screen.getByText("این تست زنده است");
+    expect(partial.closest("p")).toHaveAttribute("dir", "auto");
+    expect(partial).toHaveClass("italic");
+
+    fireEvent.click(screen.getByRole("button", { name: /Stop/i }));
+    expect(onStopLive).toHaveBeenCalled();
+  });
+
   it("shows transcribing progress and triggers cancel", () => {
     const onCancel = vi.fn();
     render(
       <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
         activeModel={SAMPLE_MODELS[2]}
         activeLanguage={SAMPLE_MODELS[2].languages[1]}
         progress={{
@@ -282,6 +416,7 @@ describe("TranscribeView", () => {
     const onSaveTxt = vi.fn(async () => {});
     render(
       <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
         activeModel={SAMPLE_MODELS[2]}
         activeLanguage={SAMPLE_MODELS[2].languages[1]}
         progress={null}
@@ -323,6 +458,7 @@ describe("TranscribeView", () => {
     const onDismissError = vi.fn();
     render(
       <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
         activeModel={SAMPLE_MODELS[2]}
         activeLanguage={SAMPLE_MODELS[2].languages[0]}
         progress={null}

@@ -2,6 +2,8 @@
 
 pub mod audio;
 pub mod catalog;
+pub mod live;
+pub mod mic;
 pub mod model_manager;
 pub mod settings;
 pub mod transcribe;
@@ -64,6 +66,9 @@ pub enum CoreError {
 
     #[error("could not decode audio file: {0}")]
     AudioDecode(String),
+
+    #[error("microphone error: {0}")]
+    Microphone(String),
 
     #[error("model load failed: {0}")]
     ModelLoad(String),

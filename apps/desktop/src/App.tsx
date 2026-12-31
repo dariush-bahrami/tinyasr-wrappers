@@ -6,23 +6,30 @@ import {
   deleteModel,
   downloadModel,
   getAppState,
+  listInputDevices,
   listModels,
   onDownloadProgress,
+  onLiveTranscriptionEvent,
   onNativeFileDrop,
   onTranscriptionProgress,
   pickAudioFile,
   pickModelsDirectory,
   saveTranscriptTxt,
   selectModelLanguage,
+  startLiveTranscription,
+  stopLiveTranscription,
   transcribeFile,
   updateSettings,
 } from "./lib/api";
 import { isSupportedAudioFile } from "./lib/format";
 import type {
   AppStateSnapshot,
+  AudioInputDevice,
   DownloadProgress,
+  LiveTranscriptEvent,
   ModelEntry,
   NavTab,
+  TranscribeInputMode,
   TranscriptResult,
   TranscriptionProgress,
 } from "./lib/types";
@@ -42,7 +49,13 @@ export function App() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [inputMode, setInputMode] = useState<TranscribeInputMode>("file");
+  const [inputDevices, setInputDevices] = useState<AudioInputDevice[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
+  const [loadingDevices, setLoadingDevices] = useState(false);
+
   const [txProgress, setTxProgress] = useState<TranscriptionProgress | null>(null);
+  const [liveEvent, setLiveEvent] = useState<LiveTranscriptEvent | null>(null);
   const [txResult, setTxResult] = useState<TranscriptResult | null>(null);
   const [txError, setTxError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -58,11 +71,35 @@ export function App() {
     }
   }, []);
 
+  const refreshInputDevices = useCallback(async () => {
+    setLoadingDevices(true);
+    try {
+      const devices = await listInputDevices();
+      setInputDevices(devices);
+      setSelectedDeviceId((prev) => {
+        if (prev && devices.some((d) => d.id === prev)) {
+          return prev;
+        }
+        return devices.find((d) => d.is_default)?.id ?? devices[0]?.id ?? null;
+      });
+    } catch (err) {
+      setTxError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingDevices(false);
+    }
+  }, []);
+
   useEffect(() => {
     refreshAll().catch((err) => {
       setLoadError(err instanceof Error ? err.message : String(err));
     });
   }, [refreshAll]);
+
+  useEffect(() => {
+    if (activeTab === "transcribe") {
+      refreshInputDevices().catch(() => {});
+    }
+  }, [activeTab, refreshInputDevices]);
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -131,6 +168,36 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    onLiveTranscriptionEvent((event) => {
+      if (event.stage === "completed" && event.result) {
+        setLiveEvent(null);
+        setTxResult(event.result);
+        setTxError(null);
+      } else if (event.stage === "error") {
+        setLiveEvent(null);
+        setTxError(event.message ?? "Microphone recording failed.");
+      } else {
+        setLiveEvent(event);
+      }
+    })
+      .then((fn) => {
+        if (disposed) {
+          fn();
+        } else {
+          unlisten = fn;
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
   const startTranscription = useCallback(async (filePath: string) => {
     if (!isSupportedAudioFile(filePath)) {
       setTxError(
@@ -139,8 +206,10 @@ export function App() {
       return;
     }
     setActiveTab("transcribe");
+    setInputMode("file");
     setTxError(null);
     setTxResult(null);
+    setLiveEvent(null);
     try {
       await transcribeFile(filePath);
     } catch (err) {
@@ -261,6 +330,27 @@ export function App() {
     }
   }, []);
 
+  const handleStartLive = useCallback(async (deviceId: string | null) => {
+    setTxError(null);
+    setTxResult(null);
+    setTxProgress(null);
+    try {
+      await startLiveTranscription(deviceId);
+    } catch (err) {
+      setLiveEvent(null);
+      setTxError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+
+  const handleStopLive = useCallback(async () => {
+    try {
+      await stopLiveTranscription();
+    } catch (err) {
+      setLiveEvent(null);
+      setTxError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+
   const handleCopyTranscript = useCallback(async (content: string) => {
     await navigator.clipboard.writeText(content);
   }, []);
@@ -347,17 +437,30 @@ export function App() {
           <TranscribeView
             activeModel={activeModel}
             activeLanguage={activeLanguage}
+            inputMode={inputMode}
+            onChangeInputMode={setInputMode}
+            inputDevices={inputDevices}
+            selectedDeviceId={selectedDeviceId}
+            loadingDevices={loadingDevices}
+            onSelectDevice={setSelectedDeviceId}
+            onRefreshDevices={() => {
+              refreshInputDevices().catch(() => {});
+            }}
             progress={txProgress}
+            liveEvent={liveEvent}
             result={txResult}
             error={txError}
             isDragOver={isDragOver}
             onPickFile={handlePickAudio}
+            onStartLive={handleStartLive}
+            onStopLive={handleStopLive}
             onCancel={handleCancelTranscription}
             onCopy={handleCopyTranscript}
             onSaveTxt={handleSaveTranscript}
             onClear={() => {
               setTxResult(null);
               setTxError(null);
+              setLiveEvent(null);
             }}
             onDismissError={() => setTxError(null)}
             onGoToModels={() => setActiveTab("models")}

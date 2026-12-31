@@ -12,7 +12,7 @@ Platform-oriented on-device ASR desktop/mobile applications built on top of `dka
 | App shell | **Tauri v2** (Rust backend + system webview) | Direct Rust crate linkage to `tinyasr` (no C FFI glue), tiny installer, macOS CLT-only builds (no full Xcode needed), and future Android mobile support reusing Rust crates and UI. |
 | Web UI | **React 19 + TypeScript 5 + Vite 6 + Tailwind CSS 4** | Mature ecosystem for polished UI, system light/dark themes, animations, drag-and-drop, and first-class RTL/bidi CSS (`dir="auto"`) for Persian alongside English. |
 | Audio decoding & resampling | `symphonia 0.5.5` (`wav`, `pcm`, `mp3`, `aac`, `isomp4`, `ogg`, `vorbis`, `flac`) + `rubato 0.16.2` | Pure-Rust local decoding and sinc resampling to mono 16 kHz `f32` without bundling `ffmpeg` (OGG Opus not yet supported by `symphonia 0.5`). |
-| Live mic capture | `cpal` | Cross-platform Rust audio input (CoreAudio on macOS, Oboe/AAudio on Android) feeding `tinyasr::Session` off the UI thread. |
+| Live mic capture | `cpal 0.15.3` | Cross-platform safe-Rust audio input (CoreAudio on macOS, Oboe/AAudio on Android) feeding `tinyasr::Session` off the UI thread. |
 | Target platforms | Apple Silicon macOS first; Android next; others later | Reuses Rust core and web UI across desktop and mobile where practical. |
 | Default git branch | `main` | Locked in root commit (`e16d3ab`). |
 
@@ -22,7 +22,7 @@ Created incrementally as phases ship (do not scaffold empty platform dirs early)
 
 - `specs/` — Living constitution (`mission.md`, `tech-stack.md`, `roadmap.md`), dated feature specs (`specs/YYYY-MM-DD-<feature-name>/` including optional `research.md`), and optional unscheduled notes in `specs/research/`.
 - `vendor/tinyasr/` — Pinned upstream `dkaraush/tinyasr` source subset (`c2e03f26442ab2e4b9e14c3919a85eede2f86d84`, excluding `models/` and `web/`), with `VENDORED.md` update notes.
-- `crates/tinyasr-core/` — Shared Rust crate wrapping the pinned model catalog (`data/model_catalog.json`), API v10 single-language validation, settings persistence, atomic download/SHA-256/gunzip/cancel/delete, pure-Rust audio decode/resample (`audio.rs`), warm `ModelCache`, and chunked `Transcription` runner (`transcribe.rs`).
+- `crates/tinyasr-core/` — Shared Rust crate wrapping the pinned model catalog (`data/model_catalog.json`), API v10 single-language validation, settings persistence, atomic download/SHA-256/gunzip/cancel/delete, pure-Rust audio decode/resample (`audio.rs`), warm `ModelCache`, chunked `Transcription` runner (`transcribe.rs`), `cpal` microphone capture (`mic.rs`), and streaming `Session` runner (`live.rs`).
 - `scripts/generate_model_catalog.py` — Reproducible generator for `crates/tinyasr-core/data/model_catalog.json` from HuggingFace tree & config metadata.
 - `apps/desktop/` — Tauri v2 app (React + TypeScript + Vite frontend in `apps/desktop/src/`, Tauri Rust host in `apps/desktop/src-tauri/`).
 
