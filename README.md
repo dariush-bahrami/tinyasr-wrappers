@@ -14,7 +14,7 @@ Platform-focused, 100% on-device speech-to-text apps powered by Telegram's [Tiny
 
 ### Option A: Prebuilt `.dmg` (unsigned/ad-hoc)
 
-1. Build or download `TinyASR_0.1.0_aarch64.dmg` (macOS 11+, Apple Silicon `arm64`).
+1. Download `TinyASR_0.1.0_aarch64.dmg` from **GitHub Releases** (tagged `v*` versions) or the `tinyasr-macos-arm64-dmg` artifact under **GitHub Actions** (macOS 11+, Apple Silicon `arm64`).
 2. Open the `.dmg` and drag **TinyASR** to **Applications**.
 3. Because release builds are currently unsigned/ad-hoc (not Apple-notarized yet), clear Gatekeeper's quarantine flag once if macOS blocks the first launch:
    ```bash
@@ -43,7 +43,7 @@ Outputs are written to `target/release/bundle/macos/TinyASR.app` and `target/rel
 
 ## Install (Android `arm64-v8a`, Sideload)
 
-1. Download the `tinyasr-android-arm64-debug` artifact from GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and extract the `.apk`.
+1. Download the `.apk` from **GitHub Releases** (tagged `v*` versions) or extract the `tinyasr-android-arm64-debug` artifact from GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 2. Install on your phone:
    - Via USB debugging: `adb install app-arm64-debug.apk` (or `app-universal-debug.apk`)
    - Or copy the `.apk` to your phone and allow "Install unknown apps" for your file manager.
@@ -140,7 +140,7 @@ npm test
 npm run build
 ```
 
-CI runs all of these checks plus a macOS `arm64` `.app` build in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+CI runs all of these checks plus macOS `arm64` `.dmg` and Android `arm64-v8a` `.apk` builds in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). Pushing a `v*` tag (e.g., `git tag v0.1.0 && git push origin v0.1.0`) publishes both bundles to **GitHub Releases** after both platform jobs pass.
 
 ## Known Limits
 
