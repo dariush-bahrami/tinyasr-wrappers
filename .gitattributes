@@ -1,0 +1,36 @@
+# Normalize text files to LF across platforms
+* text=auto eol=lf
+
+# Explicit text formats
+*.md text diff=markdown
+*.toml text
+*.json text
+*.yml text
+*.yaml text
+*.sh text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files (audio fixtures, models, archives, images)
+*.wav binary
+*.mp3 binary
+*.m4a binary
+*.ogg binary
+*.opus binary
+*.flac binary
+*.tzf binary
+*.tpar binary
+*.onnx binary
+*.safetensors binary
+*.gz binary
+*.zip binary
+*.dmg binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.icns binary

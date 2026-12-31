@@ -1,0 +1,43 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & temp files
+*.log
+tmp/
+temp/
+
+# TinyASR models & weights (fetched on demand; never commit)
+*.tzf
+*.tzf.gz
+*.tpar
+*.tpar.gz
+*.onnx
+*.onnx.gz
+*.safetensors
+*.bin.gz
+models/
+checkpoints/
+
+# Local private audio scratch files
+recordings/
+*.local.wav
+*.local.m4a
+*.local.mp3
+*.local.flac
+*.local.ogg
+*.local.opus
