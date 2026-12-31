@@ -48,7 +48,7 @@ Created incrementally as phases ship (do not scaffold empty platform dirs early)
   - Rust: `cargo fmt -p tinyasr-core -p tinyasr-desktop -- --check`, `cargo clippy -p tinyasr-core -p tinyasr-desktop --no-deps --all-targets -- -D warnings`, `cargo test --workspace`
   - Frontend (`apps/desktop`): `npm run typecheck` (`tsc --noEmit`), `npm run lint` (Biome `1.9.4`), `npm test` (Vitest `3`), `npm run build` (Vite `6`)
   - Desktop build: `npm run tauri build -- --bundles app,dmg` (or dev launch via `npm run tauri dev`)
-  - CI: `.github/workflows/ci.yml` (`macos-14` `arm64`, Rust `fmt`/`clippy`/`test`, frontend checks, and `.app` bundle build)
+  - CI: `.github/workflows/ci.yml` (`macos-15` `arm64`, Rust `fmt`/`clippy`/`test`, frontend checks, and `.app` bundle build)
 
 ## Tooling & Coding Rules
 
