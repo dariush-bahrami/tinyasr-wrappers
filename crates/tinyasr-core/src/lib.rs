@@ -1,8 +1,10 @@
 #![deny(unsafe_code)]
 
+pub mod audio;
 pub mod catalog;
 pub mod model_manager;
 pub mod settings;
+pub mod transcribe;
 
 use thiserror::Error;
 
@@ -59,6 +61,24 @@ pub enum CoreError {
 
     #[error("invalid thread count {0}: must be between 1 and 64")]
     InvalidThreads(u32),
+
+    #[error("could not decode audio file: {0}")]
+    AudioDecode(String),
+
+    #[error("model load failed: {0}")]
+    ModelLoad(String),
+
+    #[error("transcription failed: {0}")]
+    Transcription(String),
+
+    #[error("another transcription is already running")]
+    TranscriptionInProgress,
+
+    #[error("transcription cancelled")]
+    TranscriptionCancelled,
+
+    #[error("invalid output path: {0}")]
+    InvalidOutputPath(String),
 
     #[error("network error: {0}")]
     Network(#[from] reqwest::Error),
