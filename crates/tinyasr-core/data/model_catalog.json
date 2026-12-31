@@ -1,0 +1,975 @@
+{
+  "catalog_version": 1,
+  "source_repo": "TelegramMessenger/TinyASR",
+  "source_revision": "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+  "runtime_commit": "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+  "assets": [
+    {
+      "id": "silero_vad",
+      "kind": "vad",
+      "filename": "silero_vad.onnx.gz",
+      "installed_filename": "silero_vad.onnx",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz",
+      "compressed_bytes": 1936861,
+      "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+      "architecture": "Silero VAD",
+      "languages": []
+    },
+    {
+      "id": "am",
+      "kind": "asr",
+      "filename": "am.tzf.gz",
+      "installed_filename": "am.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/am.tzf.gz",
+      "compressed_bytes": 36730123,
+      "sha256": "51a75b6df8bdc1b1d220015c5a9849499dfe63b8e1c59b7e9d4fa5777f6bb827",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "am",
+          "name": "Amharic",
+          "native_name": "አማርኛ"
+        }
+      ]
+    },
+    {
+      "id": "ar",
+      "kind": "asr",
+      "filename": "ar.tzf.gz",
+      "installed_filename": "ar.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ar.tzf.gz",
+      "compressed_bytes": 31288180,
+      "sha256": "ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "ar",
+          "name": "Arabic",
+          "native_name": "العربية"
+        },
+        {
+          "code": "ar-EG",
+          "name": "Arabic (Egyptian)",
+          "native_name": "العربية (مصر)"
+        },
+        {
+          "code": "ar-Levantine",
+          "name": "Arabic (Levantine)",
+          "native_name": "العربية (الشام)"
+        },
+        {
+          "code": "ar-Gulf",
+          "name": "Arabic (Gulf)",
+          "native_name": "العربية (الخليج)"
+        },
+        {
+          "code": "ar-IQ",
+          "name": "Arabic (Iraqi)",
+          "native_name": "العربية (العراق)"
+        },
+        {
+          "code": "ar-MA",
+          "name": "Arabic (Moroccan)",
+          "native_name": "العربية (المغرب)"
+        },
+        {
+          "code": "ar-DZ",
+          "name": "Arabic (Algerian)",
+          "native_name": "العربية (الجزائر)"
+        },
+        {
+          "code": "ar-TN",
+          "name": "Arabic (Tunisian)",
+          "native_name": "العربية (تونس)"
+        },
+        {
+          "code": "ar-LY",
+          "name": "Arabic (Libyan)",
+          "native_name": "العربية (ليبيا)"
+        },
+        {
+          "code": "ar-SD",
+          "name": "Arabic (Sudanese)",
+          "native_name": "العربية (السودان)"
+        },
+        {
+          "code": "ar-YE",
+          "name": "Arabic (Yemeni)",
+          "native_name": "العربية (اليمن)"
+        },
+        {
+          "code": "ar-MR",
+          "name": "Arabic (Mauritanian)",
+          "native_name": "العربية (موريتانيا)"
+        }
+      ]
+    },
+    {
+      "id": "be",
+      "kind": "asr",
+      "filename": "be.tzf.gz",
+      "installed_filename": "be.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/be.tzf.gz",
+      "compressed_bytes": 36771925,
+      "sha256": "550c75a2e67f7d9a8f9a294a30d174ea3d4e6823035ce7905581f034c406f744",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "be",
+          "name": "Belarusian",
+          "native_name": "Беларуская"
+        }
+      ]
+    },
+    {
+      "id": "bg-sr-hr-bs-sl-mk",
+      "kind": "asr",
+      "filename": "bg-sr-hr-bs-sl-mk.tzf.gz",
+      "installed_filename": "bg-sr-hr-bs-sl-mk.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/bg-sr-hr-bs-sl-mk.tzf.gz",
+      "compressed_bytes": 36792910,
+      "sha256": "5a0818f88129b4ca15a6e5684901329a056661d9b8b8025d69ac8bb242d9d189",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "bg",
+          "name": "Bulgarian",
+          "native_name": "Български"
+        },
+        {
+          "code": "sr",
+          "name": "Serbian (Cyrillic)",
+          "native_name": "Српски"
+        },
+        {
+          "code": "sr_latn",
+          "name": "Serbian (Latin)",
+          "native_name": "Srpski"
+        },
+        {
+          "code": "hr",
+          "name": "Croatian",
+          "native_name": "Hrvatski"
+        },
+        {
+          "code": "bs",
+          "name": "Bosnian",
+          "native_name": "Bosanski"
+        },
+        {
+          "code": "sl",
+          "name": "Slovenian",
+          "native_name": "Slovenščina"
+        },
+        {
+          "code": "mk",
+          "name": "Macedonian",
+          "native_name": "Македонски"
+        }
+      ]
+    },
+    {
+      "id": "bn",
+      "kind": "asr",
+      "filename": "bn.tzf.gz",
+      "installed_filename": "bn.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/bn.tzf.gz",
+      "compressed_bytes": 35834382,
+      "sha256": "acf676cdf33b97072f83224a5af7af105f1a4d86d7e448b6a4afc5d387cba791",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "bn",
+          "name": "Bengali",
+          "native_name": "বাংলা"
+        }
+      ]
+    },
+    {
+      "id": "el",
+      "kind": "asr",
+      "filename": "el.tzf.gz",
+      "installed_filename": "el.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/el.tzf.gz",
+      "compressed_bytes": 35845004,
+      "sha256": "d3f8672c1908d2bcc34c92ee33b32ea89deea0c0e94559b923d5b4a7f3cc2361",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "el",
+          "name": "Greek",
+          "native_name": "Ελληνικά"
+        }
+      ]
+    },
+    {
+      "id": "en-es-it-pt",
+      "kind": "asr",
+      "filename": "en-es-it-pt.tzf.gz",
+      "installed_filename": "en-es-it-pt.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-es-it-pt.tzf.gz",
+      "compressed_bytes": 32201841,
+      "sha256": "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "en",
+          "name": "English",
+          "native_name": "English"
+        },
+        {
+          "code": "es",
+          "name": "Spanish",
+          "native_name": "Español"
+        },
+        {
+          "code": "it",
+          "name": "Italian",
+          "native_name": "Italiano"
+        },
+        {
+          "code": "pt",
+          "name": "Portuguese",
+          "native_name": "Português"
+        }
+      ]
+    },
+    {
+      "id": "en-fa",
+      "kind": "asr",
+      "filename": "en-fa.tzf.gz",
+      "installed_filename": "en-fa.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-fa.tzf.gz",
+      "compressed_bytes": 30111631,
+      "sha256": "026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "en",
+          "name": "English",
+          "native_name": "English"
+        },
+        {
+          "code": "fa",
+          "name": "Persian",
+          "native_name": "فارسی"
+        }
+      ]
+    },
+    {
+      "id": "en-km",
+      "kind": "asr",
+      "filename": "en-km.tzf.gz",
+      "installed_filename": "en-km.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-km.tzf.gz",
+      "compressed_bytes": 30127841,
+      "sha256": "3c967ecf85208ef859f8610084df306b844f01a82f072aeda1413f960774d590",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "en",
+          "name": "English",
+          "native_name": "English"
+        },
+        {
+          "code": "km",
+          "name": "Khmer",
+          "native_name": "ខ្មែរ"
+        }
+      ]
+    },
+    {
+      "id": "en-ru-uk",
+      "kind": "asr",
+      "filename": "en-ru-uk.tzf.gz",
+      "installed_filename": "en-ru-uk.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-ru-uk.tzf.gz",
+      "compressed_bytes": 33400935,
+      "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "en",
+          "name": "English",
+          "native_name": "English"
+        },
+        {
+          "code": "ru",
+          "name": "Russian",
+          "native_name": "Русский"
+        },
+        {
+          "code": "uk",
+          "name": "Ukrainian",
+          "native_name": "Українська"
+        }
+      ]
+    },
+    {
+      "id": "fa",
+      "kind": "asr",
+      "filename": "fa.tzf.gz",
+      "installed_filename": "fa.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/fa.tzf.gz",
+      "compressed_bytes": 35815690,
+      "sha256": "88dce8f9af55e337f325834222808017fe5764a35e5a8ac52375b4779808e71f",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "fa",
+          "name": "Persian",
+          "native_name": "فارسی"
+        }
+      ]
+    },
+    {
+      "id": "fr-de",
+      "kind": "asr",
+      "filename": "fr-de.tzf.gz",
+      "installed_filename": "fr-de.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/fr-de.tzf.gz",
+      "compressed_bytes": 32274593,
+      "sha256": "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "fr",
+          "name": "French",
+          "native_name": "Français"
+        },
+        {
+          "code": "de",
+          "name": "German",
+          "native_name": "Deutsch"
+        }
+      ]
+    },
+    {
+      "id": "gu-bn-pa-si-or-as",
+      "kind": "asr",
+      "filename": "gu-bn-pa-si-or-as.tzf.gz",
+      "installed_filename": "gu-bn-pa-si-or-as.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/gu-bn-pa-si-or-as.tzf.gz",
+      "compressed_bytes": 38290793,
+      "sha256": "5199fb8981ed019731d7baa1b078043607814b9c10ee76f0ef741a4583d9c83d",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "gu",
+          "name": "Gujarati",
+          "native_name": "ગુજરાતી"
+        },
+        {
+          "code": "bn",
+          "name": "Bengali",
+          "native_name": "বাংলা"
+        },
+        {
+          "code": "pa",
+          "name": "Punjabi",
+          "native_name": "ਪੰਜਾਬੀ"
+        },
+        {
+          "code": "si",
+          "name": "Sinhala",
+          "native_name": "සිංහල"
+        },
+        {
+          "code": "or",
+          "name": "Odia",
+          "native_name": "ଓଡ଼ିଆ"
+        },
+        {
+          "code": "as",
+          "name": "Assamese",
+          "native_name": "অসমীয়া"
+        }
+      ]
+    },
+    {
+      "id": "he",
+      "kind": "asr",
+      "filename": "he.tzf.gz",
+      "installed_filename": "he.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/he.tzf.gz",
+      "compressed_bytes": 37799563,
+      "sha256": "dcda824d137c690816796803af6dfccaab82beb3a1d9387e446803b12aa2d365",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "he",
+          "name": "Hebrew",
+          "native_name": "עברית"
+        }
+      ]
+    },
+    {
+      "id": "hi-mr-ur",
+      "kind": "asr",
+      "filename": "hi-mr-ur.tzf.gz",
+      "installed_filename": "hi-mr-ur.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/hi-mr-ur.tzf.gz",
+      "compressed_bytes": 31845582,
+      "sha256": "e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "hi",
+          "name": "Hindi",
+          "native_name": "हिन्दी"
+        },
+        {
+          "code": "hi-Deva",
+          "name": "Hindi (Devanagari)",
+          "native_name": "हिन्दी (देवनागरी)"
+        },
+        {
+          "code": "mr",
+          "name": "Marathi",
+          "native_name": "मराठी"
+        },
+        {
+          "code": "mr-Deva",
+          "name": "Marathi (Devanagari)",
+          "native_name": "मराठी (देवनागरी)"
+        },
+        {
+          "code": "ur",
+          "name": "Urdu",
+          "native_name": "اردو"
+        }
+      ]
+    },
+    {
+      "id": "hu-fi-et",
+      "kind": "asr",
+      "filename": "hu-fi-et.tzf.gz",
+      "installed_filename": "hu-fi-et.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/hu-fi-et.tzf.gz",
+      "compressed_bytes": 37774766,
+      "sha256": "1a9748a89206e1dd0d34111d36e9c26e6ce81118da9258287601adcaaebca353",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "hu",
+          "name": "Hungarian",
+          "native_name": "Magyar"
+        },
+        {
+          "code": "fi",
+          "name": "Finnish",
+          "native_name": "Suomi"
+        },
+        {
+          "code": "et",
+          "name": "Estonian",
+          "native_name": "Eesti"
+        }
+      ]
+    },
+    {
+      "id": "id-ms",
+      "kind": "asr",
+      "filename": "id-ms.tzf.gz",
+      "installed_filename": "id-ms.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/id-ms.tzf.gz",
+      "compressed_bytes": 31307736,
+      "sha256": "5f4dc3a9a59b4ffbac3dfcef3cbd487c1859cb3967f38c1400e7a85230ae7eac",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "id",
+          "name": "Indonesian",
+          "native_name": "Bahasa Indonesia"
+        },
+        {
+          "code": "ms",
+          "name": "Malay",
+          "native_name": "Bahasa Melayu"
+        }
+      ]
+    },
+    {
+      "id": "ja",
+      "kind": "asr",
+      "filename": "ja.tzf.gz",
+      "installed_filename": "ja.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ja.tzf.gz",
+      "compressed_bytes": 38764152,
+      "sha256": "a45ae9ceefd835f445129186d305162ee40a2c7603b2c8bd762e4a51cbb303d7",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "ja",
+          "name": "Japanese",
+          "native_name": "日本語"
+        },
+        {
+          "code": "ja-Hira",
+          "name": "Japanese (Hiragana)",
+          "native_name": "日本語 (ひらがな)"
+        },
+        {
+          "code": "ja-Kana",
+          "name": "Japanese (Katakana)",
+          "native_name": "日本語 (カタカナ)"
+        }
+      ]
+    },
+    {
+      "id": "ka-hy",
+      "kind": "asr",
+      "filename": "ka-hy.tzf.gz",
+      "installed_filename": "ka-hy.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ka-hy.tzf.gz",
+      "compressed_bytes": 36813389,
+      "sha256": "28977ea8f4dae34968e1bc8f717dc8c34773fdbad97e5991c4fa369e22e5d73b",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "ka",
+          "name": "Georgian",
+          "native_name": "ქართული"
+        },
+        {
+          "code": "hy",
+          "name": "Armenian",
+          "native_name": "Հայերեն"
+        }
+      ]
+    },
+    {
+      "id": "kk-ky",
+      "kind": "asr",
+      "filename": "kk-ky.tzf.gz",
+      "installed_filename": "kk-ky.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/kk-ky.tzf.gz",
+      "compressed_bytes": 37766858,
+      "sha256": "9af0bc3bb49824d7c5e02a9f81118b19d5d8984af75479a8ab18e8e0ccc7bd12",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "kk",
+          "name": "Kazakh",
+          "native_name": "Қазақ"
+        },
+        {
+          "code": "ky",
+          "name": "Kyrgyz",
+          "native_name": "Кыргызча"
+        }
+      ]
+    },
+    {
+      "id": "ko",
+      "kind": "asr",
+      "filename": "ko.tzf.gz",
+      "installed_filename": "ko.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ko.tzf.gz",
+      "compressed_bytes": 37771646,
+      "sha256": "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "ko",
+          "name": "Korean",
+          "native_name": "한국어"
+        }
+      ]
+    },
+    {
+      "id": "ku",
+      "kind": "asr",
+      "filename": "ku.tzf.gz",
+      "installed_filename": "ku.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ku.tzf.gz",
+      "compressed_bytes": 36787158,
+      "sha256": "142e1985f19571e75761fecd7d40d27d67f6c21090e4245cdebbb28205b08ae8",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "ku-Kurmanji",
+          "name": "Kurdish (Kurmanji)",
+          "native_name": "Kurdî (Kurmancî)"
+        },
+        {
+          "code": "ku-Sorani",
+          "name": "Kurdish (Sorani)",
+          "native_name": "کوردی (سۆرانی)"
+        }
+      ]
+    },
+    {
+      "id": "lt-lv",
+      "kind": "asr",
+      "filename": "lt-lv.tzf.gz",
+      "installed_filename": "lt-lv.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/lt-lv.tzf.gz",
+      "compressed_bytes": 36807639,
+      "sha256": "908d833e27a77289c20ff114b9567e45836d33eb7b79af037df649906b7d6991",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "lt",
+          "name": "Lithuanian",
+          "native_name": "Lietuvių"
+        },
+        {
+          "code": "lv",
+          "name": "Latvian",
+          "native_name": "Latviešu"
+        }
+      ]
+    },
+    {
+      "id": "mn",
+      "kind": "asr",
+      "filename": "mn.tzf.gz",
+      "installed_filename": "mn.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/mn.tzf.gz",
+      "compressed_bytes": 36715471,
+      "sha256": "4ad0c074a4996f2e7de27a96504b5967fb53dc218b1c701c7c7b34d87f50f295",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "mn",
+          "name": "Mongolian",
+          "native_name": "Монгол"
+        }
+      ]
+    },
+    {
+      "id": "my",
+      "kind": "asr",
+      "filename": "my.tzf.gz",
+      "installed_filename": "my.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/my.tzf.gz",
+      "compressed_bytes": 35838550,
+      "sha256": "d0deec7b8c745e5f66424c3b98e745d300b0c5f881372a040216dfcbdffda7ce",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "my",
+          "name": "Burmese",
+          "native_name": "မြန်မာ"
+        }
+      ]
+    },
+    {
+      "id": "nl-sv-no-da-is-af",
+      "kind": "asr",
+      "filename": "nl-sv-no-da-is-af.tzf.gz",
+      "installed_filename": "nl-sv-no-da-is-af.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/nl-sv-no-da-is-af.tzf.gz",
+      "compressed_bytes": 38278216,
+      "sha256": "f3953e13b986071c11fc333ae6d9ca973fc0a67e9364fb5203e4ac7082e8d234",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "nl",
+          "name": "Dutch",
+          "native_name": "Nederlands"
+        },
+        {
+          "code": "sv",
+          "name": "Swedish",
+          "native_name": "Svenska"
+        },
+        {
+          "code": "no-Bokmål",
+          "name": "Norwegian (Bokmål)",
+          "native_name": "Norsk bokmål"
+        },
+        {
+          "code": "no-Nynorsk",
+          "name": "Norwegian (Nynorsk)",
+          "native_name": "Norsk nynorsk"
+        },
+        {
+          "code": "da",
+          "name": "Danish",
+          "native_name": "Dansk"
+        },
+        {
+          "code": "is",
+          "name": "Icelandic",
+          "native_name": "Íslenska"
+        },
+        {
+          "code": "af",
+          "name": "Afrikaans",
+          "native_name": "Afrikaans"
+        }
+      ]
+    },
+    {
+      "id": "pl-cs-sk",
+      "kind": "asr",
+      "filename": "pl-cs-sk.tzf.gz",
+      "installed_filename": "pl-cs-sk.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/pl-cs-sk.tzf.gz",
+      "compressed_bytes": 31813763,
+      "sha256": "66ecf9a7b787e9dc77e8b1eb56357e38f309101ea8c531825b34961f8da891fd",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "pl",
+          "name": "Polish",
+          "native_name": "Polski"
+        },
+        {
+          "code": "cs",
+          "name": "Czech",
+          "native_name": "Čeština"
+        },
+        {
+          "code": "sk",
+          "name": "Slovak",
+          "native_name": "Slovenčina"
+        }
+      ]
+    },
+    {
+      "id": "ro-sq",
+      "kind": "asr",
+      "filename": "ro-sq.tzf.gz",
+      "installed_filename": "ro-sq.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ro-sq.tzf.gz",
+      "compressed_bytes": 36809390,
+      "sha256": "3ded1e7a2330cf38ebabbf1521d90f91ab6f3c32fbf01be009910fc190546d91",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "ro",
+          "name": "Romanian",
+          "native_name": "Română"
+        },
+        {
+          "code": "sq",
+          "name": "Albanian",
+          "native_name": "Shqip"
+        }
+      ]
+    },
+    {
+      "id": "ta-te-kn-ml",
+      "kind": "asr",
+      "filename": "ta-te-kn-ml.tzf.gz",
+      "installed_filename": "ta-te-kn-ml.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/ta-te-kn-ml.tzf.gz",
+      "compressed_bytes": 38749394,
+      "sha256": "650a602c38c3472f0edc7aed79419fa059dc1b8887dc2e49e2333503add04853",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "ta",
+          "name": "Tamil",
+          "native_name": "தமிழ்"
+        },
+        {
+          "code": "te",
+          "name": "Telugu",
+          "native_name": "తెలుగు"
+        },
+        {
+          "code": "kn",
+          "name": "Kannada",
+          "native_name": "ಕನ್ನಡ"
+        },
+        {
+          "code": "ml",
+          "name": "Malayalam",
+          "native_name": "മലയാളം"
+        }
+      ]
+    },
+    {
+      "id": "tg",
+      "kind": "asr",
+      "filename": "tg.tzf.gz",
+      "installed_filename": "tg.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/tg.tzf.gz",
+      "compressed_bytes": 36742394,
+      "sha256": "362f72d70df36b7c7dfeb78b440165d2c3035468dcb39eed0997aa371ebe2f69",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "tg",
+          "name": "Tajik",
+          "native_name": "Тоҷикӣ"
+        }
+      ]
+    },
+    {
+      "id": "th-lo",
+      "kind": "asr",
+      "filename": "th-lo.tzf.gz",
+      "installed_filename": "th-lo.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/th-lo.tzf.gz",
+      "compressed_bytes": 36804870,
+      "sha256": "0293cfe94a3a344c308365e348570427d6436f7bcc737da961d69eedc4c2b7d8",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "th",
+          "name": "Thai",
+          "native_name": "ไทย"
+        },
+        {
+          "code": "lo",
+          "name": "Lao",
+          "native_name": "ລາວ"
+        }
+      ]
+    },
+    {
+      "id": "tk",
+      "kind": "asr",
+      "filename": "tk.tzf.gz",
+      "installed_filename": "tk.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/tk.tzf.gz",
+      "compressed_bytes": 36778359,
+      "sha256": "17c8a03f92f6a80f3d20536fea81b685b8fe801f7b2226c767cf0f27fb27c967",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "tk",
+          "name": "Turkmen",
+          "native_name": "Türkmençe"
+        }
+      ]
+    },
+    {
+      "id": "tr-az",
+      "kind": "asr",
+      "filename": "tr-az.tzf.gz",
+      "installed_filename": "tr-az.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/tr-az.tzf.gz",
+      "compressed_bytes": 31313496,
+      "sha256": "8c24de3262e4615cb0734a32be7ebf9e48eaddf60d9a9bfd4f95d16bb0691a78",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "tr",
+          "name": "Turkish",
+          "native_name": "Türkçe"
+        },
+        {
+          "code": "az",
+          "name": "Azerbaijani",
+          "native_name": "Azərbaycan"
+        }
+      ]
+    },
+    {
+      "id": "tt-ba",
+      "kind": "asr",
+      "filename": "tt-ba.tzf.gz",
+      "installed_filename": "tt-ba.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/tt-ba.tzf.gz",
+      "compressed_bytes": 37754681,
+      "sha256": "3417ec872ce7cd9fff0935534a01d788d05b66d5c3e1b6c84f2b46d020442052",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "tt",
+          "name": "Tatar",
+          "native_name": "Татарча"
+        },
+        {
+          "code": "ba",
+          "name": "Bashkir",
+          "native_name": "Башҡорт"
+        }
+      ]
+    },
+    {
+      "id": "uz",
+      "kind": "asr",
+      "filename": "uz.tzf.gz",
+      "installed_filename": "uz.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/uz.tzf.gz",
+      "compressed_bytes": 34192838,
+      "sha256": "28593eb4d94907077162a508c3953913e25ee1ae7e1c49888812e86e4a955546",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "en",
+          "name": "English",
+          "native_name": "English"
+        },
+        {
+          "code": "uz-Latn",
+          "name": "Uzbek (Latin)",
+          "native_name": "Oʻzbek (Lotin)"
+        },
+        {
+          "code": "uz-Latin-Russian",
+          "name": "Uzbek (Latin + Russian)",
+          "native_name": "Oʻzbek (Lotin + Rus)"
+        },
+        {
+          "code": "uz-Cyrl",
+          "name": "Uzbek (Cyrillic)",
+          "native_name": "Ўзбек (Кирилл)"
+        }
+      ]
+    },
+    {
+      "id": "vi",
+      "kind": "asr",
+      "filename": "vi.tzf.gz",
+      "installed_filename": "vi.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/vi.tzf.gz",
+      "compressed_bytes": 36794068,
+      "sha256": "57435cb0ccc03aabd571b15fe550dcb5474f7abc75d4e7f541aaa7d5cf6d25fe",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "vi",
+          "name": "Vietnamese",
+          "native_name": "Tiếng Việt"
+        }
+      ]
+    },
+    {
+      "id": "yue",
+      "kind": "asr",
+      "filename": "yue.tzf.gz",
+      "installed_filename": "yue.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/yue.tzf.gz",
+      "compressed_bytes": 39728127,
+      "sha256": "8e7cce5aed5c546930259bb7f0eb5073b72194c2a403775b5b30e00c32fec29e",
+      "architecture": "Zapformer",
+      "languages": [
+        {
+          "code": "yue",
+          "name": "Cantonese",
+          "native_name": "粵語"
+        }
+      ]
+    },
+    {
+      "id": "zh",
+      "kind": "asr",
+      "filename": "zh.tzf.gz",
+      "installed_filename": "zh.tzf",
+      "url": "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/zh.tzf.gz",
+      "compressed_bytes": 37248428,
+      "sha256": "533cd1ccf30fc6f4e0308dfa81f80f0323bacc51a927c1850a24e7a8e176bb59",
+      "architecture": "Zipformer",
+      "languages": [
+        {
+          "code": "zh-Hans",
+          "name": "Chinese (Simplified)",
+          "native_name": "简体中文"
+        },
+        {
+          "code": "zh-Hant",
+          "name": "Chinese (Traditional)",
+          "native_name": "繁體中文"
+        }
+      ]
+    }
+  ]
+}
