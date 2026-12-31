@@ -10,6 +10,14 @@ export type DownloadStage =
   | "cancelled"
   | "error";
 
+export type TranscriptionStage =
+  | "decoding"
+  | "loading_model"
+  | "transcribing"
+  | "completed"
+  | "cancelled"
+  | "error";
+
 export interface LanguageInfo {
   code: string;
   name: string;
@@ -55,6 +63,35 @@ export interface DownloadProgress {
   bytes_downloaded: number;
   total_bytes: number;
   message?: string;
+}
+
+export interface TranscriptSegment {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface TranscriptResult {
+  file_path: string;
+  file_name: string;
+  pack_id: string;
+  lang_code: string;
+  text: string;
+  segments: TranscriptSegment[];
+  duration_secs: number;
+  elapsed_secs: number;
+  realtime_factor: number;
+  created_at_ms: number;
+}
+
+export interface TranscriptionProgress {
+  stage: TranscriptionStage;
+  progress: number;
+  position_secs: number;
+  duration_secs: number;
+  file_name: string;
+  message?: string;
+  result?: TranscriptResult;
 }
 
 export interface UpdateSettingsPayload {

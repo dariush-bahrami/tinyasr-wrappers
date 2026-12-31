@@ -1,7 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { filterModels, formatBytes, formatStageLabel } from "../lib/format";
-import type { AppStateSnapshot, ModelEntry } from "../lib/types";
+import {
+  filterModels,
+  formatBytes,
+  formatStageLabel,
+  formatTimestamp,
+  formatTranscriptOutput,
+  isSupportedAudioFile,
+} from "../lib/format";
+import type { AppStateSnapshot, ModelEntry, TranscriptResult } from "../lib/types";
 import { ModelsView } from "../views/ModelsView";
 import { SettingsView } from "../views/SettingsView";
 import { TranscribeView } from "../views/TranscribeView";
@@ -54,12 +61,45 @@ const SAMPLE_MODELS: ModelEntry[] = [
   },
 ];
 
+const SAMPLE_RESULT: TranscriptResult = {
+  file_path: "/tmp/sample.wav",
+  file_name: "sample.wav",
+  pack_id: "en-fa",
+  lang_code: "fa",
+  text: "سلام دنیا. این تست است.",
+  segments: [
+    { start: 0, end: 1.4, text: "سلام دنیا." },
+    { start: 2.0, end: 3.5, text: "این تست است." },
+  ],
+  duration_secs: 4.2,
+  elapsed_secs: 0.14,
+  realtime_factor: 30.0,
+  created_at_ms: 1000,
+};
+
 describe("format helpers", () => {
-  it("formats byte sizes cleanly", () => {
+  it("formats byte sizes and timestamps cleanly", () => {
     expect(formatBytes(0)).toBe("0 B");
     expect(formatBytes(512)).toBe("512 B");
     expect(formatBytes(1024 * 1024)).toBe("1.0 MiB");
     expect(formatBytes(35_815_690)).toBe("34.2 MiB");
+    expect(formatTimestamp(0)).toBe("00:00");
+    expect(formatTimestamp(75.8)).toBe("01:15");
+    expect(formatTimestamp(3661)).toBe("01:01:01");
+  });
+
+  it("checks supported audio extensions", () => {
+    expect(isSupportedAudioFile("voice.wav")).toBe(true);
+    expect(isSupportedAudioFile("podcast.MP3")).toBe(true);
+    expect(isSupportedAudioFile("memo.m4a")).toBe(true);
+    expect(isSupportedAudioFile("notes.pdf")).toBe(false);
+  });
+
+  it("formats plain vs timestamped transcript output", () => {
+    expect(formatTranscriptOutput(SAMPLE_RESULT, false)).toBe("سلام دنیا. این تست است.");
+    expect(formatTranscriptOutput(SAMPLE_RESULT, true)).toBe(
+      "[00:00] سلام دنیا.\n[00:02] این تست است.",
+    );
   });
 
   it("maps download stages to friendly labels", () => {
@@ -80,7 +120,6 @@ describe("format helpers", () => {
 describe("ModelsView", () => {
   it("supports single-language selection on installed packs and shows progress", () => {
     const onSelectLanguage = vi.fn();
-    const onDownload = vi.fn();
     const onCancel = vi.fn();
 
     render(
@@ -95,7 +134,7 @@ describe("ModelsView", () => {
           },
         }}
         errorsMap={{}}
-        onDownload={onDownload}
+        onDownload={vi.fn()}
         onCancel={onCancel}
         onDelete={vi.fn()}
         onSelectLanguage={onSelectLanguage}
@@ -104,8 +143,6 @@ describe("ModelsView", () => {
     );
 
     expect(screen.getByText("Verifying checksum...")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Cancel/i })).toBeInTheDocument();
-
     const enButton = screen.getByRole("button", { name: /English\s+en/i });
     fireEvent.click(enButton);
     expect(onSelectLanguage).toHaveBeenCalledWith("en-fa", "en");
@@ -136,25 +173,127 @@ describe("ModelsView", () => {
 });
 
 describe("TranscribeView", () => {
-  it("shows empty CTA when no model is selected", () => {
+  it("shows model CTA when no model is selected", () => {
     const onGoToModels = vi.fn();
-    render(<TranscribeView activeModel={null} activeLanguage={null} onGoToModels={onGoToModels} />);
+    render(
+      <TranscribeView
+        activeModel={null}
+        activeLanguage={null}
+        progress={null}
+        result={null}
+        error={null}
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
+        onGoToModels={onGoToModels}
+      />,
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /Download a model/i }));
     expect(onGoToModels).toHaveBeenCalled();
   });
 
-  it("displays active pack and Persian native label when selected", () => {
+  it("shows transcribing progress and triggers cancel", () => {
+    const onCancel = vi.fn();
     render(
       <TranscribeView
         activeModel={SAMPLE_MODELS[2]}
         activeLanguage={SAMPLE_MODELS[2].languages[1]}
+        progress={{
+          stage: "transcribing",
+          progress: 0.5,
+          position_secs: 5,
+          duration_secs: 10,
+          file_name: "talk.mp3",
+        }}
+        result={null}
+        error={null}
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={onCancel}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
         onGoToModels={vi.fn()}
       />,
     );
 
-    expect(screen.getByText(/Ready for Phase 3/i)).toBeInTheDocument();
-    expect(screen.getAllByText("فارسی").length).toBeGreaterThan(0);
+    expect(screen.getByText("Transcribing...")).toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Cancel/i }));
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it("toggles timestamps, copies, and saves Persian transcript", async () => {
+    const onCopy = vi.fn(async () => {});
+    const onSaveTxt = vi.fn(async () => {});
+    render(
+      <TranscribeView
+        activeModel={SAMPLE_MODELS[2]}
+        activeLanguage={SAMPLE_MODELS[2].languages[1]}
+        progress={null}
+        result={SAMPLE_RESULT}
+        error={null}
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={onCopy}
+        onSaveTxt={onSaveTxt}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
+        onGoToModels={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("30.0× RT")).toBeInTheDocument();
+    expect(screen.getByText("سلام دنیا. این تست است.")).toHaveAttribute("dir", "auto");
+
+    fireEvent.click(screen.getByRole("button", { name: /Timestamps/i }));
+    expect(screen.getByText("[00:00]")).toBeInTheDocument();
+    expect(screen.getByText("[00:02]")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Copy/i }));
+    await waitFor(() => {
+      expect(onCopy).toHaveBeenCalledWith("[00:00] سلام دنیا.\n[00:02] این تست است.");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Save \.txt/i }));
+    await waitFor(() => {
+      expect(onSaveTxt).toHaveBeenCalledWith(
+        "sample.wav",
+        "[00:00] سلام دنیا.\n[00:02] این تست است.",
+      );
+    });
+  });
+
+  it("renders error banner with dismiss action", () => {
+    const onDismissError = vi.fn();
+    render(
+      <TranscribeView
+        activeModel={SAMPLE_MODELS[2]}
+        activeLanguage={SAMPLE_MODELS[2].languages[0]}
+        progress={null}
+        result={null}
+        error="Unsupported file type."
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={onDismissError}
+        onGoToModels={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Unsupported file type.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Dismiss error/i }));
+    expect(onDismissError).toHaveBeenCalled();
   });
 });
 

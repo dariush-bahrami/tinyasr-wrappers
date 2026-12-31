@@ -1,22 +1,32 @@
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
+use std::io::Write;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex as StdMutex};
 use tauri::{AppHandle, Emitter, State};
+use tempfile::NamedTempFile;
+use tinyasr_core::audio::decode_to_mono_16k;
 use tinyasr_core::catalog::ModelCatalog;
 use tinyasr_core::model_manager::{
     DownloadRegistry, ModelEntry, delete_model as core_delete_model,
-    download_model as core_download_model, list_models as core_list_models, total_disk_usage,
+    download_model as core_download_model, installed_path, list_models as core_list_models,
+    total_disk_usage,
 };
 use tinyasr_core::settings::{
     AppSettings, default_threads, save_settings, validate_models_dir, validate_threads,
+};
+use tinyasr_core::transcribe::{
+    CacheKey, ModelCache, TranscribeRequest, TranscriptionProgress, TranscriptionStage,
+    transcribe_samples,
 };
 use tinyasr_core::{
     CoreError, PINNED_HF_REPO, PINNED_HF_REVISION, PINNED_RUNTIME_COMMIT, tinyasr_api_version,
 };
 use tokio::sync::Mutex;
+use tokio_util::sync::CancellationToken;
 
 pub const DOWNLOAD_PROGRESS_EVENT: &str = "model-download-progress";
+pub const TRANSCRIPTION_PROGRESS_EVENT: &str = "transcription-progress";
 
 pub struct AppState {
     pub catalog: Arc<ModelCatalog>,
@@ -25,6 +35,8 @@ pub struct AppState {
     pub settings: Mutex<AppSettings>,
     pub settings_path: PathBuf,
     pub default_models_dir: PathBuf,
+    pub model_cache: Arc<StdMutex<ModelCache>>,
+    pub active_transcription: Arc<Mutex<Option<CancellationToken>>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -138,6 +150,10 @@ pub async fn delete_model(
     let models_dir = PathBuf::from(&settings.models_dir);
     core_delete_model(&state.catalog, &models_dir, &pack_id).map_err(map_err)?;
 
+    if let Ok(mut cache) = state.model_cache.lock() {
+        cache.invalidate_if_pack(&pack_id);
+    }
+
     if settings.selected_pack_id.as_deref() == Some(pack_id.as_str()) {
         settings.selected_pack_id = None;
         settings.selected_lang_code = None;
@@ -181,6 +197,8 @@ pub async fn update_settings(
     payload: UpdateSettingsPayload,
 ) -> Result<AppStateSnapshot, String> {
     let mut settings = state.settings.lock().await;
+    let prev_dir = settings.models_dir.clone();
+    let prev_threads = settings.threads;
 
     if payload.reset_models_dir.unwrap_or(false) {
         let dir =
@@ -195,7 +213,12 @@ pub async fn update_settings(
         settings.threads = validate_threads(threads).map_err(map_err)?;
     }
 
-    // If the active pack is no longer present in the new models dir, clear selection.
+    if (settings.models_dir != prev_dir || settings.threads != prev_threads)
+        && let Ok(mut cache) = state.model_cache.lock()
+    {
+        cache.invalidate();
+    }
+
     if let Some(ref active_id) = settings.selected_pack_id {
         let still_present = state
             .catalog
@@ -210,4 +233,242 @@ pub async fn update_settings(
 
     save_settings(&state.settings_path, &settings).map_err(map_err)?;
     Ok(build_snapshot(&state, &settings))
+}
+
+#[tauri::command]
+pub async fn transcribe_file(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    file_path: String,
+) -> Result<(), String> {
+    let (pack_id, lang_code, asr_path, vad_path, threads) = {
+        let settings = state.settings.lock().await;
+        let pack_id = settings.selected_pack_id.clone().ok_or_else(|| {
+            "Select an installed model and language before transcribing.".to_string()
+        })?;
+        let lang_code = settings
+            .selected_lang_code
+            .clone()
+            .ok_or_else(|| "Select a language variant before transcribing.".to_string())?;
+
+        state
+            .catalog
+            .validate_language_selection(&pack_id, &lang_code)
+            .map_err(map_err)?;
+
+        let models_dir = PathBuf::from(&settings.models_dir);
+        let asr_asset = state
+            .catalog
+            .get(&pack_id)
+            .ok_or_else(|| CoreError::UnknownPack(pack_id.clone()).to_string())?;
+        let asr_path = installed_path(&models_dir, asr_asset).map_err(map_err)?;
+        if !asr_path.is_file() {
+            return Err(CoreError::PackNotInstalled(pack_id).to_string());
+        }
+        let vad_asset = state.catalog.vad_asset().map_err(map_err)?;
+        let vad_path = installed_path(&models_dir, vad_asset).map_err(map_err)?;
+        if !vad_path.is_file() {
+            return Err(
+                "Silero VAD file is missing. Reinstall the model pack from Models.".to_string(),
+            );
+        }
+
+        (pack_id, lang_code, asr_path, vad_path, settings.threads)
+    };
+
+    let path = PathBuf::from(&file_path);
+    if !path.is_file() {
+        return Err(CoreError::AudioDecode(format!("file not found: {file_path}")).to_string());
+    }
+
+    let token = {
+        let mut active = state.active_transcription.lock().await;
+        if active.is_some() {
+            return Err(CoreError::TranscriptionInProgress.to_string());
+        }
+        let t = CancellationToken::new();
+        *active = Some(t.clone());
+        t
+    };
+
+    let file_name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "audio".to_string());
+    let model_cache = Arc::clone(&state.model_cache);
+    let active_slot = Arc::clone(&state.active_transcription);
+
+    tauri::async_runtime::spawn(async move {
+        let app_for_job = app.clone();
+        let file_name_job = file_name.clone();
+        let token_job = token.clone();
+
+        let join_res = tokio::task::spawn_blocking(move || -> Result<_, CoreError> {
+            let _ = app_for_job.emit(
+                TRANSCRIPTION_PROGRESS_EVENT,
+                TranscriptionProgress {
+                    stage: TranscriptionStage::Decoding,
+                    progress: 0.0,
+                    position_secs: 0.0,
+                    duration_secs: 0.0,
+                    file_name: file_name_job.clone(),
+                    message: None,
+                    result: None,
+                },
+            );
+
+            let decoded = decode_to_mono_16k(&path)?;
+            if token_job.is_cancelled() {
+                return Err(CoreError::TranscriptionCancelled);
+            }
+
+            let key = CacheKey {
+                pack_id: pack_id.clone(),
+                asr_path,
+                vad_path,
+                threads,
+            };
+            let models = {
+                let mut cache = model_cache
+                    .lock()
+                    .map_err(|_| CoreError::Task("model cache lock poisoned".to_string()))?;
+                if !cache.matches(&key) {
+                    let _ = app_for_job.emit(
+                        TRANSCRIPTION_PROGRESS_EVENT,
+                        TranscriptionProgress {
+                            stage: TranscriptionStage::LoadingModel,
+                            progress: 0.0,
+                            position_secs: 0.0,
+                            duration_secs: decoded.duration_secs,
+                            file_name: file_name_job.clone(),
+                            message: None,
+                            result: None,
+                        },
+                    );
+                }
+                cache.get_or_load(key)?.0
+            };
+
+            if token_job.is_cancelled() {
+                return Err(CoreError::TranscriptionCancelled);
+            }
+
+            let app_emit = app_for_job.clone();
+            let result = transcribe_samples(
+                TranscribeRequest {
+                    models: &models,
+                    pack_id: &pack_id,
+                    lang_code: &lang_code,
+                    file_path: &path,
+                    samples: &decoded.samples,
+                    duration_secs: decoded.duration_secs,
+                },
+                &token_job,
+                move |p| {
+                    let _ = app_emit.emit(TRANSCRIPTION_PROGRESS_EVENT, p);
+                },
+            )?;
+            Ok(result)
+        })
+        .await;
+
+        {
+            let mut active = active_slot.lock().await;
+            *active = None;
+        }
+
+        match join_res {
+            Ok(Ok(result)) => {
+                let _ = app.emit(
+                    TRANSCRIPTION_PROGRESS_EVENT,
+                    TranscriptionProgress {
+                        stage: TranscriptionStage::Completed,
+                        progress: 1.0,
+                        position_secs: result.duration_secs,
+                        duration_secs: result.duration_secs,
+                        file_name,
+                        message: None,
+                        result: Some(result),
+                    },
+                );
+            }
+            Ok(Err(CoreError::TranscriptionCancelled)) => {
+                let _ = app.emit(
+                    TRANSCRIPTION_PROGRESS_EVENT,
+                    TranscriptionProgress {
+                        stage: TranscriptionStage::Cancelled,
+                        progress: 0.0,
+                        position_secs: 0.0,
+                        duration_secs: 0.0,
+                        file_name,
+                        message: None,
+                        result: None,
+                    },
+                );
+            }
+            Ok(Err(err)) => {
+                let _ = app.emit(
+                    TRANSCRIPTION_PROGRESS_EVENT,
+                    TranscriptionProgress {
+                        stage: TranscriptionStage::Error,
+                        progress: 0.0,
+                        position_secs: 0.0,
+                        duration_secs: 0.0,
+                        file_name,
+                        message: Some(err.to_string()),
+                        result: None,
+                    },
+                );
+            }
+            Err(err) => {
+                let _ = app.emit(
+                    TRANSCRIPTION_PROGRESS_EVENT,
+                    TranscriptionProgress {
+                        stage: TranscriptionStage::Error,
+                        progress: 0.0,
+                        position_secs: 0.0,
+                        duration_secs: 0.0,
+                        file_name,
+                        message: Some(format!("transcription task failed: {err}")),
+                        result: None,
+                    },
+                );
+            }
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn cancel_transcription(state: State<'_, AppState>) -> Result<bool, String> {
+    let active = state.active_transcription.lock().await;
+    if let Some(ref token) = *active {
+        token.cancel();
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+pub async fn write_transcript_file(path: String, content: String) -> Result<(), String> {
+    let dest = PathBuf::from(path.trim());
+    if !dest.is_absolute() {
+        return Err(CoreError::InvalidOutputPath("path must be absolute".to_string()).to_string());
+    }
+    let parent = dest.parent().ok_or_else(|| {
+        CoreError::InvalidOutputPath("missing parent directory".to_string()).to_string()
+    })?;
+    std::fs::create_dir_all(parent).map_err(|e| CoreError::Io(e).to_string())?;
+
+    let mut tmp = NamedTempFile::new_in(parent).map_err(|e| CoreError::Io(e).to_string())?;
+    tmp.write_all(content.as_bytes())
+        .map_err(|e| CoreError::Io(e).to_string())?;
+    tmp.as_file()
+        .sync_all()
+        .map_err(|e| CoreError::Io(e).to_string())?;
+    tmp.persist(&dest)
+        .map_err(|e| CoreError::Io(e.error).to_string())?;
+    Ok(())
 }

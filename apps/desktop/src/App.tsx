@@ -1,23 +1,39 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import {
   cancelDownload,
+  cancelTranscription,
   deleteModel,
   downloadModel,
   getAppState,
   listModels,
   onDownloadProgress,
+  onNativeFileDrop,
+  onTranscriptionProgress,
+  pickAudioFile,
   pickModelsDirectory,
+  saveTranscriptTxt,
   selectModelLanguage,
+  transcribeFile,
   updateSettings,
 } from "./lib/api";
-import type { AppStateSnapshot, DownloadProgress, ModelEntry, NavTab } from "./lib/types";
+import { isSupportedAudioFile } from "./lib/format";
+import type {
+  AppStateSnapshot,
+  DownloadProgress,
+  ModelEntry,
+  NavTab,
+  TranscriptResult,
+  TranscriptionProgress,
+} from "./lib/types";
 import { ModelsView } from "./views/ModelsView";
 import { SettingsView } from "./views/SettingsView";
 import { TranscribeView } from "./views/TranscribeView";
 
 export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("models");
+  const hasInitializedTab = useRef(false);
+
   const [appState, setAppState] = useState<AppStateSnapshot | null>(null);
   const [models, setModels] = useState<ModelEntry[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, DownloadProgress>>({});
@@ -26,10 +42,20 @@ export function App() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [txProgress, setTxProgress] = useState<TranscriptionProgress | null>(null);
+  const [txResult, setTxResult] = useState<TranscriptResult | null>(null);
+  const [txError, setTxError] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+
   const refreshAll = useCallback(async () => {
     const [nextState, nextModels] = await Promise.all([getAppState(), listModels()]);
     setAppState(nextState);
     setModels(nextModels);
+    if (!hasInitializedTab.current) {
+      hasInitializedTab.current = true;
+      const anyInstalled = nextModels.some((m) => m.kind === "asr" && m.status === "installed");
+      setActiveTab(anyInstalled ? "transcribe" : "models");
+    }
   }, []);
 
   useEffect(() => {
@@ -72,6 +98,84 @@ export function App() {
       unlisten?.();
     };
   }, [refreshAll]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    onTranscriptionProgress((progress) => {
+      if (progress.stage === "completed" && progress.result) {
+        setTxProgress(null);
+        setTxResult(progress.result);
+        setTxError(null);
+      } else if (progress.stage === "cancelled") {
+        setTxProgress(null);
+      } else if (progress.stage === "error") {
+        setTxProgress(null);
+        setTxError(progress.message ?? "Transcription failed.");
+      } else {
+        setTxProgress(progress);
+      }
+    })
+      .then((fn) => {
+        if (disposed) {
+          fn();
+        } else {
+          unlisten = fn;
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
+  const startTranscription = useCallback(async (filePath: string) => {
+    if (!isSupportedAudioFile(filePath)) {
+      setTxError(
+        "Unsupported file type. Drop or choose a WAV, MP3, M4A, AAC, OGG, or FLAC audio file.",
+      );
+      return;
+    }
+    setActiveTab("transcribe");
+    setTxError(null);
+    setTxResult(null);
+    try {
+      await transcribeFile(filePath);
+    } catch (err) {
+      setTxProgress(null);
+      setTxError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    onNativeFileDrop({
+      onEnter: () => setIsDragOver(true),
+      onLeave: () => setIsDragOver(false),
+      onDrop: (paths) => {
+        const first = paths[0];
+        if (first) {
+          startTranscription(first).catch(() => {});
+        }
+      },
+    })
+      .then((fn) => {
+        if (disposed) {
+          fn();
+        } else {
+          unlisten = fn;
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [startTranscription]);
 
   const activeModel = useMemo(() => models.find((m) => m.active) ?? null, [models]);
   const activeLanguage = useMemo(() => {
@@ -139,6 +243,33 @@ export function App() {
         ...prev,
         [packId]: err instanceof Error ? err.message : String(err),
       }));
+    }
+  }, []);
+
+  const handlePickAudio = useCallback(async () => {
+    const selected = await pickAudioFile();
+    if (selected) {
+      await startTranscription(selected);
+    }
+  }, [startTranscription]);
+
+  const handleCancelTranscription = useCallback(async () => {
+    try {
+      await cancelTranscription();
+    } catch {
+      setTxProgress(null);
+    }
+  }, []);
+
+  const handleCopyTranscript = useCallback(async (content: string) => {
+    await navigator.clipboard.writeText(content);
+  }, []);
+
+  const handleSaveTranscript = useCallback(async (fileName: string, content: string) => {
+    try {
+      await saveTranscriptTxt(fileName, content);
+    } catch (err) {
+      setTxError(err instanceof Error ? err.message : String(err));
     }
   }, []);
 
@@ -216,6 +347,19 @@ export function App() {
           <TranscribeView
             activeModel={activeModel}
             activeLanguage={activeLanguage}
+            progress={txProgress}
+            result={txResult}
+            error={txError}
+            isDragOver={isDragOver}
+            onPickFile={handlePickAudio}
+            onCancel={handleCancelTranscription}
+            onCopy={handleCopyTranscript}
+            onSaveTxt={handleSaveTranscript}
+            onClear={() => {
+              setTxResult(null);
+              setTxError(null);
+            }}
+            onDismissError={() => setTxError(null)}
             onGoToModels={() => setActiveTab("models")}
           />
         ) : null}

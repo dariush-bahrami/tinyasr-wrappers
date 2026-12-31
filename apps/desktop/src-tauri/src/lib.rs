@@ -1,11 +1,12 @@
 mod commands;
 
 use commands::AppState;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex as StdMutex};
 use tauri::Manager;
 use tinyasr_core::catalog::ModelCatalog;
 use tinyasr_core::model_manager::{DownloadRegistry, build_http_client};
 use tinyasr_core::settings::load_settings;
+use tinyasr_core::transcribe::ModelCache;
 use tokio::sync::Mutex;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -33,6 +34,8 @@ pub fn run() {
                 settings: Mutex::new(settings),
                 settings_path,
                 default_models_dir,
+                model_cache: Arc::new(StdMutex::new(ModelCache::new())),
+                active_transcription: Arc::new(Mutex::new(None)),
             });
             Ok(())
         })
@@ -44,6 +47,9 @@ pub fn run() {
             commands::delete_model,
             commands::select_model_language,
             commands::update_settings,
+            commands::transcribe_file,
+            commands::cancel_transcription,
+            commands::write_transcript_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running TinyASR");
