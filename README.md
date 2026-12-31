@@ -5,8 +5,9 @@ Platform-focused, 100% on-device speech-to-text apps powered by Telegram's [Tiny
 ## Status
 
 - **Phase 1 (Complete):** Apple Silicon runtime & stack spike (`specs/2026-12-31-apple-silicon-runtime-spike/research.md`).
-- **Phase 2 (In Progress):** Tauri v2 desktop app shell (`TinyASR`) and on-demand model manager with SHA-256 verification and exact API v10 single-language selection.
-- **Upcoming:** File transcription (Phase 3), live microphone streaming (Phase 4), polish & packaging (Phase 5), Android wrapper (Phase 6).
+- **Phase 2 (Complete):** Tauri v2 desktop app shell (`TinyASR`) and on-demand model manager with SHA-256 verification and exact API v10 single-language selection.
+- **Phase 3 (In Progress):** Local file transcription (WAV, MP3, M4A, AAC, OGG Vorbis, FLAC) via drag-and-drop or picker with progress, cancellation, optional timestamps, Copy, and `.txt` export.
+- **Upcoming:** Live microphone streaming (Phase 4), polish & packaging (Phase 5), Android wrapper (Phase 6).
 
 ## Local Development (Apple Silicon macOS)
 

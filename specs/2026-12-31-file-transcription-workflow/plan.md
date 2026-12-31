@@ -23,7 +23,7 @@ Tasks are grouped by layer and numbered sequentially so each group can be implem
    - `format_words(words: &[TranscriptWord]) -> String` respecting `Word::join` (joins without space when `join == true`).
    - `build_segments(words: &[TranscriptWord]) -> Vec<TranscriptSegment>` grouping words into readable segments (breaking on sentence-ending punctuation or pauses > 1.2 s).
    - `ModelCache` holding `Option<CachedModel>` keyed by `(pack_id, asr_path, vad_path, threads)` with `get_or_load(...)` (calling `tinyasr::Models::load_file` + `set_threads`) and `invalidate()` / `invalidate_if_pack(pack_id)`.
-   - `transcribe_samples(...)` pushing mono 16 kHz PCM in ~2 s slices, draining `Transcription` iterator events (`Commit` / `Replace`), emitting `TranscriptionProgress` updates, checking `CancellationToken` between slices, and returning `TranscriptResult` with `duration_secs`, `elapsed_secs`, and `realtime_factor`.
+   - `transcribe_samples(...)` pushing mono 16 kHz PCM in ~2 s slices, draining finalized `Vec<Word>` pieces from `Transcription`'s iterator, emitting `TranscriptionProgress` updates, checking `CancellationToken` between slices, and returning `TranscriptResult` with `duration_secs`, `elapsed_secs`, and `realtime_factor`.
    - Export `pub mod audio;` and `pub mod transcribe;` from `crates/tinyasr-core/src/lib.rs`.
 
 ---

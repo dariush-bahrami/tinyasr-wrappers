@@ -12,7 +12,7 @@ The **Transcribe** tab becomes the default landing screen when at least one ASR 
 |---|---|---|
 | `audio::decode_to_mono_16k(path)` | `Path` → `DecodedAudio { samples: Vec<f32>, duration_secs: f32, source_sample_rate: u32, source_channels: usize }` | Pure Rust `symphonia` decode + channel average to mono + `rubato` resample to `16_000 Hz` `f32` clamped to `[-1.0, 1.0]`. Supports WAV, MP3, M4A, AAC, OGG (Vorbis), FLAC. Fails with clear `CoreError::AudioDecode` on unsupported/corrupt/empty audio. |
 | `transcribe::ModelCache` | Stores one loaded `Arc<tinyasr::Models>` keyed by `(pack_id, asr_path, vad_path, threads)` | Keeps the active model warm in memory between files; automatically reloads if the user changes pack, models dir, or thread count (or unloads if the active pack is deleted). |
-| `transcribe::transcribe_samples(...)` | `(models, lang_code, samples, duration_secs, cancel_token, on_progress)` → `TranscriptResult` | Runs `tinyasr::Transcription::new(&models, lang_code, DEFAULT_BEAM)`, pushes PCM chunks (~2 s slices so cancellation is responsive), calls `finish()`, collects `Event::Commit(words)` / `Event::Replace(words)`, formats text respecting `Word::join`, groups words into timestamped `TranscriptSegment { start, end, text }`, and returns elapsed time + realtime factor (`duration / elapsed`). |
+| `transcribe::transcribe_samples(...)` | `(models, lang_code, samples, duration_secs, cancel_token, on_progress)` → `TranscriptResult` | Runs `tinyasr::Transcription::new(&models, lang_code, DEFAULT_BEAM)`, pushes PCM chunks (~2 s slices so cancellation is responsive), calls `finish()`, collects finalized `Vec<Word>` pieces from `Transcription`'s iterator, formats text respecting `Word::join`, groups words into timestamped `TranscriptSegment { start, end, text }`, and returns elapsed time + realtime factor (`duration / elapsed`). |
 | `TranscriptWord` / `TranscriptSegment` | `{ text, start, end, join }` / `{ start, end, text }` | Times in seconds from start of audio. Formatted plain text respects `Word::join` (no spurious spaces for CJK/Khmer). |
 | `TranscriptResult` | `{ file_path, file_name, pack_id, lang_code, text, segments, duration_secs, elapsed_secs, realtime_factor, created_at_ms }` | Returned on completion; stays in memory only (never auto-saved to disk or sent externally). |
 
@@ -51,7 +51,7 @@ The **Transcribe** tab becomes the default landing screen when at least one ASR 
 - **Verified `tinyasr` Rust API:**
   - `tinyasr::Models::load_file(asr, vad)` + `set_threads(threads)`
   - `tinyasr::Transcription::new(&models, lang, tinyasr::DEFAULT_BEAM)`
-  - `push(&[f32])`, `finish()`, `duration() -> f32`, `position() -> f32`, `Iterator<Item = Event>`
-  - `Event::Commit(Vec<Word>)`, `Event::Replace(Vec<Word>)`, `Word { text, start, end, join }`
+  - `push(&[f32])`, `finish()`, `duration() -> f32`, `position() -> f32`, `Iterator<Item = Vec<Word>>`
+  - `Word { text, start, end, join }` (`Event` is used by streaming `Session` in Phase 4)
 - **Note on OGG Opus vs Vorbis:** `symphonia` 0.5 supports OGG Vorbis natively (Telegram voice notes often use `.ogg`/Opus; document clearly in error message if an Opus stream is unsupported by `symphonia` 0.5, or add a small pure-Rust check during implementation so users get an honest message instead of a panic).
 - **Existing patterns to mirror:** Error enum `CoreError` in `crates/tinyasr-core/src/lib.rs`, atomic temp writes via `tempfile::NamedTempFile`, Tauri event pattern (`model-download-progress`), Biome formatting, strict TypeScript, Tailwind v4 system light/dark tokens.
