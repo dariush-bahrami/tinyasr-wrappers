@@ -25,12 +25,13 @@ export function SettingsView({
   saving,
   error,
 }: SettingsViewProps) {
-  const { settings, default_models_dir, default_threads, total_disk_bytes } = appState;
+  const { settings, default_models_dir, default_threads, total_disk_bytes, platform } = appState;
+  const isAndroid = platform === "android";
   const isDefaultDir = settings.models_dir === default_models_dir;
   const disabled = saving || isJobActive;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
+    <div className="flex h-full flex-col gap-5 overflow-y-auto p-4 md:gap-6 md:p-6">
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-ink">Settings</h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -81,44 +82,49 @@ export function SettingsView({
           {settings.models_dir}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={onPickModelsDir}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            Choose Folder
-          </button>
-          <button
-            type="button"
-            onClick={onOpenModelsDir}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/50"
-          >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            Open Folder
-          </button>
-          {!isDefaultDir ? (
+        {!isAndroid ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={disabled}
-              onClick={onResetModelsDir}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={onPickModelsDir}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Reset to Default
+              <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              Choose Folder
             </button>
-          ) : null}
-        </div>
+            <button
+              type="button"
+              onClick={onOpenModelsDir}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/50"
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              Open Folder
+            </button>
+            {!isDefaultDir ? (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={onResetModelsDir}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset to Default
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <p className="mt-2.5 text-[11px] text-ink-subtle">
+            Stored in private app storage on your device. Uninstall removes downloaded packs.
+          </p>
+        )}
       </section>
 
       <section className="rounded-xl border border-border bg-panel p-5">
         <h2 className="text-sm font-semibold text-ink">CPU Threads</h2>
         <p className="mt-0.5 text-xs text-ink-subtle">
-          Recommended default on Apple Silicon is{" "}
-          <span className="font-mono">{default_threads}</span> (capped at 4 to avoid extra thread
-          overhead on short clips).
+          Recommended default on this device is <span className="font-mono">{default_threads}</span>{" "}
+          (capped at 4 to avoid extra thread overhead on short clips).
         </p>
 
         <div className="mt-4 flex items-center gap-4">

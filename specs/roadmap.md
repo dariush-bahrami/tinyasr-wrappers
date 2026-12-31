@@ -54,13 +54,13 @@ Phases are intentionally small — each should be shippable and reviewable in on
 
 ---
 
-## Phase 6: Android Wrapper
+## Phase 6: Android Wrapper (Complete — real-device test deferred)
 
 **Goal:** Bring the same on-device, on-demand TinyASR workflow to Android devices.
 
-- [ ] Decide UI reuse vs. native Android UI based on the Apple Silicon outcome and update `specs/tech-stack.md`
-- [ ] Integrate `dkaraush/tinyasr` ARM/NEON builds with on-demand `.tzf.gz` model management
-- [ ] Ship file transcription and live microphone capture tailored for mobile ergonomics
+- [x] Decide UI reuse vs. native Android UI based on the Apple Silicon outcome and update `specs/tech-stack.md`
+- [x] Integrate `dkaraush/tinyasr` ARM/NEON builds with on-demand `.tzf.gz` model management
+- [x] Ship file transcription and live microphone capture tailored for mobile ergonomics (APK built and verified in CI; real-device test deferred per owner preference)
 
 ---
 

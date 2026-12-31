@@ -48,6 +48,7 @@ pub struct AppState {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AppStateSnapshot {
+    pub platform: String,
     pub settings: AppSettings,
     pub default_models_dir: String,
     pub default_threads: u32,
@@ -72,6 +73,7 @@ fn map_err(err: CoreError) -> String {
 fn build_snapshot(state: &AppState, settings: &AppSettings) -> AppStateSnapshot {
     let models_dir = PathBuf::from(&settings.models_dir);
     AppStateSnapshot {
+        platform: std::env::consts::OS.to_string(),
         settings: settings.clone(),
         default_models_dir: state.default_models_dir.to_string_lossy().into_owned(),
         default_threads: default_threads(),
@@ -254,34 +256,42 @@ pub async fn update_settings(
 
 #[tauri::command]
 pub async fn open_models_folder(state: State<'_, AppState>) -> Result<(), String> {
-    let dir = {
-        let settings = state.settings.lock().await;
-        PathBuf::from(&settings.models_dir)
-    };
-    std::fs::create_dir_all(&dir).map_err(|e| CoreError::Io(e).to_string())?;
+    #[cfg(target_os = "android")]
+    {
+        let _ = state;
+        return Err("Opening the private models folder is not supported on Android.".to_string());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let dir = {
+            let settings = state.settings.lock().await;
+            PathBuf::from(&settings.models_dir)
+        };
+        std::fs::create_dir_all(&dir).map_err(|e| CoreError::Io(e).to_string())?;
 
-    #[cfg(target_os = "macos")]
-    let mut cmd = {
-        let mut c = std::process::Command::new("open");
-        c.arg(&dir);
-        c
-    };
-    #[cfg(target_os = "windows")]
-    let mut cmd = {
-        let mut c = std::process::Command::new("explorer");
-        c.arg(&dir);
-        c
-    };
-    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    let mut cmd = {
-        let mut c = std::process::Command::new("xdg-open");
-        c.arg(&dir);
-        c
-    };
+        #[cfg(target_os = "macos")]
+        let mut cmd = {
+            let mut c = std::process::Command::new("open");
+            c.arg(&dir);
+            c
+        };
+        #[cfg(target_os = "windows")]
+        let mut cmd = {
+            let mut c = std::process::Command::new("explorer");
+            c.arg(&dir);
+            c
+        };
+        #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+        let mut cmd = {
+            let mut c = std::process::Command::new("xdg-open");
+            c.arg(&dir);
+            c
+        };
 
-    cmd.spawn()
-        .map(|_| ())
-        .map_err(|e| format!("failed to open models folder: {e}"))
+        cmd.spawn()
+            .map(|_| ())
+            .map_err(|e| format!("failed to open models folder: {e}"))
+    }
 }
 
 #[tauri::command]

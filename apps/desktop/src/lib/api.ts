@@ -17,6 +17,79 @@ export const DOWNLOAD_PROGRESS_EVENT = "model-download-progress";
 export const TRANSCRIPTION_PROGRESS_EVENT = "transcription-progress";
 export const LIVE_TRANSCRIPTION_EVENT = "live-transcription-event";
 
+interface TinyAsrAndroidBridge {
+  hasRecordAudioPermission(): boolean;
+  requestRecordAudioPermission(): void;
+  copyContentUriToCache(uriString: string): string;
+  deleteCachedFile(path: string): boolean;
+  writeContentUri(uriString: string, content: string): string;
+}
+
+declare global {
+  interface Window {
+    TinyAsrAndroid?: TinyAsrAndroidBridge;
+    __tinyasrMicPermissionResult?: (granted: boolean) => void;
+  }
+}
+
+function getAndroidBridge(): TinyAsrAndroidBridge | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  return window.TinyAsrAndroid ?? null;
+}
+
+export interface ResolvedAudioInput {
+  path: string;
+  cleanup: () => void;
+}
+
+export function resolveAudioInput(filePathOrUri: string): ResolvedAudioInput {
+  const bridge = getAndroidBridge();
+  if (!bridge || !filePathOrUri.startsWith("content://")) {
+    return { path: filePathOrUri, cleanup: () => {} };
+  }
+
+  const raw = bridge.copyContentUriToCache(filePathOrUri);
+  let parsed: { path?: string; error?: string };
+  try {
+    parsed = JSON.parse(raw) as { path?: string; error?: string };
+  } catch {
+    throw new Error("Failed to read the selected audio file on Android.");
+  }
+  if (parsed.error || !parsed.path) {
+    throw new Error(parsed.error ?? "Failed to read the selected audio file on Android.");
+  }
+  const cachedPath = parsed.path;
+  return {
+    path: cachedPath,
+    cleanup: () => {
+      try {
+        bridge.deleteCachedFile(cachedPath);
+      } catch {
+        // Best-effort cache cleanup.
+      }
+    },
+  };
+}
+
+export function ensureAndroidMicPermission(): Promise<boolean> {
+  const bridge = getAndroidBridge();
+  if (!bridge) {
+    return Promise.resolve(true);
+  }
+  if (bridge.hasRecordAudioPermission()) {
+    return Promise.resolve(true);
+  }
+  return new Promise<boolean>((resolve) => {
+    window.__tinyasrMicPermissionResult = (granted: boolean) => {
+      window.__tinyasrMicPermissionResult = undefined;
+      resolve(Boolean(granted));
+    };
+    bridge.requestRecordAudioPermission();
+  });
+}
+
 export function getAppState(): Promise<AppStateSnapshot> {
   return invoke<AppStateSnapshot>("get_app_state");
 }
@@ -112,6 +185,14 @@ export async function saveTranscriptTxt(
   });
   if (!target) {
     return null;
+  }
+  const bridge = getAndroidBridge();
+  if (bridge && target.startsWith("content://")) {
+    const status = bridge.writeContentUri(target, content);
+    if (status !== "ok") {
+      throw new Error(status.replace(/^error:\s*/, ""));
+    }
+    return target;
   }
   await writeTranscriptFile(target, content);
   return target;

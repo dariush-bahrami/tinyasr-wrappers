@@ -539,6 +539,7 @@ describe("SettingsView", () => {
     const onOpenModelsDir = vi.fn();
     const onDismissError = vi.fn();
     const state: AppStateSnapshot = {
+      platform: "macos",
       settings: {
         models_dir: "/Users/test/Library/Application Support/com.tinyasr.desktop/models",
         threads: 4,
@@ -578,6 +579,7 @@ describe("SettingsView", () => {
 
   it("disables storage and thread controls while a job is active", () => {
     const state: AppStateSnapshot = {
+      platform: "macos",
       settings: {
         models_dir: "/Users/test/models",
         threads: 4,
@@ -613,10 +615,111 @@ describe("SettingsView", () => {
       screen.getByText(/Stop the active transcription or recording to change/i),
     ).toBeInTheDocument();
   });
+
+  it("hides desktop folder actions on Android while keeping storage and thread controls", () => {
+    const state: AppStateSnapshot = {
+      platform: "android",
+      settings: {
+        models_dir: "/data/user/0/com.tinyasr.desktop/files/models",
+        threads: 4,
+        selected_pack_id: null,
+        selected_lang_code: null,
+      },
+      default_models_dir: "/data/user/0/com.tinyasr.desktop/files/models",
+      default_threads: 4,
+      total_disk_bytes: 34_600_000,
+      api_version: 10,
+      hf_repo: "TelegramMessenger/TinyASR",
+      hf_revision: "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+      runtime_commit: "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+    };
+
+    render(
+      <SettingsView
+        appState={state}
+        onPickModelsDir={vi.fn()}
+        onOpenModelsDir={vi.fn()}
+        onResetModelsDir={vi.fn()}
+        onChangeThreads={vi.fn()}
+        onDismissError={vi.fn()}
+        saving={false}
+        error={null}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Choose Folder/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open Folder/i })).not.toBeInTheDocument();
+    expect(screen.getByText("33.0 MiB used")).toBeInTheDocument();
+    expect(screen.getByLabelText("CPU threads")).toBeEnabled();
+    expect(screen.getByText(/private app storage/i)).toBeInTheDocument();
+  });
+});
+
+describe("TranscribeView Android copy", () => {
+  it("uses Android copy without drag-and-drop framing and shows Android mic permission guidance", () => {
+    const { rerender } = render(
+      <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
+        platform="android"
+        activeModel={SAMPLE_MODELS[2]}
+        activeLanguage={SAMPLE_MODELS[2].languages[0]}
+        progress={null}
+        result={null}
+        error={null}
+        isDragOver={true}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
+        onGoToModels={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Transcribe an audio file")).toBeInTheDocument();
+    expect(screen.queryByText(/Drop an audio file/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/your Mac/i)).not.toBeInTheDocument();
+
+    rerender(
+      <TranscribeView
+        {...DEFAULT_TRANSCRIBE_PROPS}
+        platform="android"
+        inputMode="mic"
+        activeModel={SAMPLE_MODELS[2]}
+        activeLanguage={SAMPLE_MODELS[2].languages[1]}
+        liveEvent={{
+          stage: "listening",
+          committed_text: "سلام",
+          partial_text: "",
+          level: 0.0,
+          duration_secs: 4.0,
+          device_name: "Default Microphone",
+          silence_warning: true,
+        }}
+        progress={null}
+        result={null}
+        error={null}
+        isDragOver={false}
+        onPickFile={vi.fn()}
+        onCancel={vi.fn()}
+        onCopy={vi.fn(async () => {})}
+        onSaveTxt={vi.fn(async () => {})}
+        onClear={vi.fn()}
+        onDismissError={vi.fn()}
+        onGoToModels={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Android Settings → Apps → TinyASR → Permissions → Microphone/i),
+    ).toBeVisible();
+    expect(screen.queryByText(/System Settings/i)).not.toBeInTheDocument();
+  });
 });
 
 describe("Sidebar", () => {
-  it("shows active job indicator only when isJobActive is true", () => {
+  it("shows active job indicator in both desktop sidebar and mobile bottom nav", () => {
     const { rerender } = render(
       <Sidebar
         activeTab="models"
@@ -628,7 +731,9 @@ describe("Sidebar", () => {
       />,
     );
 
-    expect(screen.queryByLabelText("Transcription active")).not.toBeInTheDocument();
+    expect(screen.queryAllByLabelText("Transcription active")).toHaveLength(0);
+    expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Mobile navigation" })).toBeInTheDocument();
 
     rerender(
       <Sidebar
@@ -641,6 +746,6 @@ describe("Sidebar", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Transcription active")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Transcription active")).toHaveLength(2);
   });
 });

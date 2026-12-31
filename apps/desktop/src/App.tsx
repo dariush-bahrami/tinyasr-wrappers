@@ -5,6 +5,7 @@ import {
   cancelTranscription,
   deleteModel,
   downloadModel,
+  ensureAndroidMicPermission,
   getAppState,
   listInputDevices,
   listModels,
@@ -15,6 +16,7 @@ import {
   openModelsFolder,
   pickAudioFile,
   pickModelsDirectory,
+  resolveAudioInput,
   saveTranscriptTxt,
   selectModelLanguage,
   startLiveTranscription,
@@ -61,6 +63,13 @@ export function App() {
   const [txResult, setTxResult] = useState<TranscriptResult | null>(null);
   const [txError, setTxError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const tempInputCleanupRef = useRef<(() => void) | null>(null);
+
+  const runTempInputCleanup = useCallback(() => {
+    const fn = tempInputCleanupRef.current;
+    tempInputCleanupRef.current = null;
+    fn?.();
+  }, []);
 
   const refreshAll = useCallback(async () => {
     const [nextState, nextModels] = await Promise.all([getAppState(), listModels()]);
@@ -147,12 +156,15 @@ export function App() {
     let disposed = false;
     onTranscriptionProgress((progress) => {
       if (progress.stage === "completed" && progress.result) {
+        runTempInputCleanup();
         setTxProgress(null);
         setTxResult(progress.result);
         setTxError(null);
       } else if (progress.stage === "cancelled") {
+        runTempInputCleanup();
         setTxProgress(null);
       } else if (progress.stage === "error") {
+        runTempInputCleanup();
         setTxProgress(null);
         setTxError(progress.message ?? "Transcription failed.");
       } else {
@@ -172,7 +184,7 @@ export function App() {
       disposed = true;
       unlisten?.();
     };
-  }, []);
+  }, [runTempInputCleanup]);
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -204,25 +216,32 @@ export function App() {
     };
   }, []);
 
-  const startTranscription = useCallback(async (filePath: string) => {
-    if (!isSupportedAudioFile(filePath)) {
-      setTxError(
-        "Unsupported file type. Drop or choose a WAV, MP3, M4A, AAC, OGG, or FLAC audio file.",
-      );
-      return;
-    }
-    setActiveTab("transcribe");
-    setInputMode("file");
-    setTxError(null);
-    setTxResult(null);
-    setLiveEvent(null);
-    try {
-      await transcribeFile(filePath);
-    } catch (err) {
-      setTxProgress(null);
-      setTxError(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
+  const startTranscription = useCallback(
+    async (filePath: string) => {
+      if (!filePath.startsWith("content://") && !isSupportedAudioFile(filePath)) {
+        setTxError(
+          "Unsupported file type. Drop or choose a WAV, MP3, M4A, AAC, OGG, or FLAC audio file.",
+        );
+        return;
+      }
+      setActiveTab("transcribe");
+      setInputMode("file");
+      setTxError(null);
+      setTxResult(null);
+      setLiveEvent(null);
+      runTempInputCleanup();
+      try {
+        const resolved = resolveAudioInput(filePath);
+        tempInputCleanupRef.current = resolved.cleanup;
+        await transcribeFile(resolved.path);
+      } catch (err) {
+        runTempInputCleanup();
+        setTxProgress(null);
+        setTxError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [runTempInputCleanup],
+  );
 
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -341,6 +360,13 @@ export function App() {
     setTxResult(null);
     setTxProgress(null);
     try {
+      const granted = await ensureAndroidMicPermission();
+      if (!granted) {
+        setTxError(
+          "Microphone permission denied. Allow access in Android Settings → Apps → TinyASR → Permissions → Microphone.",
+        );
+        return;
+      }
       await startLiveTranscription(deviceId);
     } catch (err) {
       setLiveEvent(null);
@@ -451,7 +477,7 @@ export function App() {
   }
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-surface text-ink">
+    <div className="flex h-full w-full flex-col-reverse overflow-hidden bg-surface text-ink pt-[env(safe-area-inset-top)] md:flex-row md:pt-0">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -461,9 +487,10 @@ export function App() {
         isJobActive={isJobActive}
       />
 
-      <main className="min-w-0 flex-1 overflow-hidden">
+      <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
         {activeTab === "transcribe" ? (
           <TranscribeView
+            platform={appState?.platform}
             activeModel={activeModel}
             activeLanguage={activeLanguage}
             inputMode={inputMode}

@@ -13,7 +13,7 @@ Platform-oriented on-device ASR desktop/mobile applications built on top of `dka
 | Web UI | **React 19 + TypeScript 5 + Vite 6 + Tailwind CSS 4** | Mature ecosystem for polished UI, system light/dark themes, animations, drag-and-drop, and first-class RTL/bidi CSS (`dir="auto"`) for Persian alongside English. |
 | Audio decoding & resampling | `symphonia 0.5.5` (`wav`, `pcm`, `mp3`, `aac`, `isomp4`, `ogg`, `vorbis`, `flac`) + `rubato 0.16.2` | Pure-Rust local decoding and sinc resampling to mono 16 kHz `f32` without bundling `ffmpeg` (OGG Opus not yet supported by `symphonia 0.5`). |
 | Live mic capture | `cpal 0.15.3` | Cross-platform safe-Rust audio input (CoreAudio on macOS, Oboe/AAudio on Android) feeding `tinyasr::Session` off the UI thread. |
-| Target platforms | Apple Silicon macOS first; Android next; others later | Reuses Rust core and web UI across desktop and mobile where practical. |
+| Target platforms | Apple Silicon macOS (shipped) and Android `arm64-v8a` (Phase 6, shared Tauri v2 + React UI); others later | Reuses Rust core and web UI across desktop and mobile where practical. |
 | Default git branch | `main` | Locked in root commit (`e16d3ab`). |
 
 ## Architecture & Directory Layout
@@ -48,7 +48,7 @@ Created incrementally as phases ship (do not scaffold empty platform dirs early)
   - Rust: `cargo fmt -p tinyasr-core -p tinyasr-desktop -- --check`, `cargo clippy -p tinyasr-core -p tinyasr-desktop --no-deps --all-targets -- -D warnings`, `cargo test --workspace`
   - Frontend (`apps/desktop`): `npm run typecheck` (`tsc --noEmit`), `npm run lint` (Biome `1.9.4`), `npm test` (Vitest `3`), `npm run build` (Vite `6`)
   - Desktop build: `npm run tauri build -- --bundles app,dmg` (or dev launch via `npm run tauri dev`)
-  - CI: `.github/workflows/ci.yml` (`macos-15` `arm64`, Rust `fmt`/`clippy`/`test`, frontend checks, and `.app` bundle build)
+  - CI: `.github/workflows/ci.yml` (`macos-15` `arm64` checks + `.dmg` artifact; `ubuntu-latest` `android-arm64` job initializing Tauri Android, running `scripts/configure_android.py`, and uploading the debug `arm64-v8a` APK artifact)
 
 ## Tooling & Coding Rules
 
