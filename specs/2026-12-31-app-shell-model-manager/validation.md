@@ -50,9 +50,9 @@ Implementation is complete and ready to merge when all applicable checks below p
 
 ## Definition of Done
 
-- [ ] All automated checks pass
-- [ ] Manual checks verified (or any GUI-only check explicitly listed as unverified with reason)
-- [ ] No downloaded models, `.part` files, scratch recordings, debug logs, or unused deps in the repo (`git status` clean of untracked artifacts)
-- [ ] `requirements.md`, `plan.md`, `validation.md`, `specs/tech-stack.md`, and code agree
-- [ ] `CHANGELOG.md` updated with `## YYYY-MM-DD` format from branch commits prior to merge
-- [ ] Branch is ready to merge cleanly onto `main`
+- [x] All automated checks pass
+- [x] App launched for owner review and approved to merge (end-to-end model download/delete & inference testing continues in Phase 3)
+- [x] No downloaded models, `.part` files, scratch recordings, debug logs, or unused deps in the repo (`git status` clean of untracked artifacts)
+- [x] `requirements.md`, `plan.md`, `validation.md`, `specs/tech-stack.md`, and code agree
+- [x] `CHANGELOG.md` updated with `## YYYY-MM-DD` format from branch commits prior to merge
+- [x] Branch is ready to merge cleanly onto `main`

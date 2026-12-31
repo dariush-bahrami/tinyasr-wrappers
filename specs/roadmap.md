@@ -14,13 +14,13 @@ Phases are intentionally small — each should be shippable and reviewable in on
 
 ---
 
-## Phase 2: App Shell & On-Demand Model Manager
+## Phase 2: App Shell & On-Demand Model Manager (Complete)
 
 **Goal:** Launch an installable dev build of the Apple Silicon app that downloads, caches, and selects TinyASR models on demand.
 
-- [ ] Scaffold the app shell with clean navigation and macOS-friendly window ergonomics
-- [ ] Implement on-demand download, gunzip, local caching, progress/cancel, and deletion of `.tzf.gz` packs from `TelegramMessenger/TinyASR`
-- [ ] Provide a model and exact single-language variant picker (enforcing API v10 single-code rule) with clear installed/available states
+- [x] Scaffold the app shell with clean navigation and macOS-friendly window ergonomics
+- [x] Implement on-demand download, gunzip, local caching, progress/cancel, and deletion of `.tzf.gz` packs from `TelegramMessenger/TinyASR`
+- [x] Provide a model and exact single-language variant picker (enforcing API v10 single-code rule) with clear installed/available states
 
 ---
 
