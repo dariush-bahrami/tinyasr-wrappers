@@ -34,13 +34,13 @@ Phases are intentionally small — each should be shippable and reviewable in on
 
 ---
 
-## Phase 4: Live Mic Recording & Streaming
+## Phase 4: Live Mic Recording & Streaming (Complete)
 
 **Goal:** Record from the microphone and see real-time streaming transcripts with pause re-decoding.
 
-- [ ] Handle macOS microphone permission prompt, device selection/default input, and denied-permission guidance
-- [ ] Capture and resample live audio to mono 16 kHz float32 and stream into `tinyasr_session_*`
-- [ ] Render live partials cleanly alongside finalized text, with smooth start/stop, copy, and export controls
+- [x] Handle macOS microphone permission prompt, device selection/default input, and denied-permission guidance
+- [x] Capture and resample live audio to mono 16 kHz float32 and stream into `tinyasr_session_*`
+- [x] Render live partials cleanly alongside finalized text, with smooth start/stop, copy, and export controls
 
 ---
 

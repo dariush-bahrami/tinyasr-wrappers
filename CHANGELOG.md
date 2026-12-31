@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-31
+- Added Phase 4 feature spec (`specs/2026-12-31-live-mic-streaming/`) and updated `specs/tech-stack.md` and `README.md` with pinned `cpal 0.15.3` live mic streaming details.
+- Added safe-Rust `cpal 0.15.3` microphone capture (`mic.rs`: device enumeration, `ChunkResampler` to mono 16 kHz float32 + RMS level, thread-confined `MicStreamHandle`) and `tinyasr::Session` runner (`live.rs`: `LiveTranscriptState`, throttled level/text updates, sustained-silence warning) in `crates/tinyasr-core` with unit and opt-in e2e tests.
+- Added `apps/desktop/src-tauri/Info.plist` (`NSMicrophoneUsageDescription`), Tauri live mic commands/events (`list_input_devices`, `start_live_transcription`, `stop_live_transcription`, `live-transcription-event`) sharing mutual exclusion with file transcription, and `File | Microphone` mode in `TranscribeView` with device picker, level meter, elapsed timer, live `dir="auto"` partials, silence warning, and Vitest tests.
 - Added Phase 3 feature spec (`specs/2026-12-31-file-transcription-workflow/`) and updated `specs/tech-stack.md` and `README.md` with file transcription details.
 - Added pure-Rust audio decoding (`symphonia` 0.5.5 + `rubato` 0.16.2) to mono 16 kHz float32, warm in-memory `ModelCache`, and chunked `tinyasr::Transcription` runner with cancellation, `Word::join`-aware formatting, and segment timestamps in `crates/tinyasr-core`.
 - Added Tauri v2 file transcription commands (`transcribe_file`, `cancel_transcription`, `write_transcript_file`), `TranscribeView` with native drag-and-drop, file picker, progress/cancel, optional timestamps toggle, copy, and `.txt` export, plus landing on `Transcribe` when a model is installed.
