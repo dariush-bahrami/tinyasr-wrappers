@@ -48,6 +48,10 @@ export function updateSettings(payload: UpdateSettingsPayload): Promise<AppState
   return invoke<AppStateSnapshot>("update_settings", { payload });
 }
 
+export function openModelsFolder(): Promise<void> {
+  return invoke<void>("open_models_folder");
+}
+
 export function transcribeFile(filePath: string): Promise<void> {
   return invoke<void>("transcribe_file", { filePath });
 }

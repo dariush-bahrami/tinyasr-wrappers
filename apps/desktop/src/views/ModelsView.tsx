@@ -1,4 +1,13 @@
-import { AlertCircle, CheckCircle2, Download, Search, ShieldCheck, Trash2, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  RotateCw,
+  Search,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { filterModels, formatBytes, formatStageLabel, friendlyErrorMessage } from "../lib/format";
 import type { DownloadProgress, ModelEntry, ModelFilter } from "../lib/types";
@@ -7,6 +16,7 @@ interface ModelsViewProps {
   models: ModelEntry[];
   progressMap: Record<string, DownloadProgress>;
   errorsMap: Record<string, string>;
+  isJobActive?: boolean;
   onDownload: (packId: string) => void;
   onCancel: (packId: string) => void;
   onDelete: (packId: string) => void;
@@ -25,6 +35,7 @@ export function ModelsView({
   models,
   progressMap,
   errorsMap,
+  isJobActive = false,
   onDownload,
   onCancel,
   onDelete,
@@ -33,6 +44,7 @@ export function ModelsView({
 }: ModelsViewProps) {
   const [filter, setFilter] = useState<ModelFilter>("all");
   const [query, setQuery] = useState("");
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const vadModel = useMemo(() => models.find((m) => m.kind === "vad") ?? null, [models]);
   const vadProgress = vadModel ? progressMap[vadModel.id] : undefined;
@@ -141,7 +153,9 @@ export function ModelsView({
                     progress.stage === "extracting"));
               const isInstalled = model.status === "installed" && !isBusy;
               const defaultLangCode = model.active_lang_code ?? model.languages[0]?.code ?? null;
-              const canActivate = isInstalled && !model.active && defaultLangCode !== null;
+              const canActivate =
+                isInstalled && !model.active && defaultLangCode !== null && !isJobActive;
+              const isConfirmingDelete = pendingDeleteId === model.id && !isJobActive;
               const errorMessage = errorsMap[model.id];
               const pct =
                 progress && progress.total_bytes > 0
@@ -184,7 +198,7 @@ export function ModelsView({
                         {model.languages.map((lang) => {
                           const isSelectedLang =
                             model.active && model.active_lang_code === lang.code;
-                          const canSelect = model.status === "installed" && !isBusy;
+                          const canSelect = model.status === "installed" && !isBusy && !isJobActive;
                           if (canSelect) {
                             return (
                               <button
@@ -244,9 +258,11 @@ export function ModelsView({
                           aria-pressed={false}
                           aria-label={`Activate ${model.id}`}
                           title={
-                            canActivate && defaultLangCode
-                              ? `Activate ${model.id} (${defaultLangCode})`
-                              : "Install this model first"
+                            isJobActive
+                              ? "Stop the active transcription or recording first"
+                              : canActivate && defaultLangCode
+                                ? `Activate ${model.id} (${defaultLangCode})`
+                                : "Install this model first"
                           }
                           onClick={() => {
                             if (canActivate && defaultLangCode) {
@@ -272,15 +288,45 @@ export function ModelsView({
                           Cancel
                         </button>
                       ) : model.status === "installed" ? (
-                        <button
-                          type="button"
-                          onClick={() => onDelete(model.id)}
-                          aria-label={`Delete ${model.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-danger/50 hover:bg-danger-soft/40 hover:text-danger"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Delete
-                        </button>
+                        isConfirmingDelete ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPendingDeleteId(null);
+                                onDelete(model.id);
+                              }}
+                              aria-label={`Confirm delete ${model.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-danger px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteId(null)}
+                              aria-label={`Cancel delete ${model.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:text-ink"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isJobActive}
+                            onClick={() => setPendingDeleteId(model.id)}
+                            aria-label={`Delete ${model.id}`}
+                            title={
+                              isJobActive
+                                ? "Stop the active transcription or recording first"
+                                : `Delete ${model.id}`
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-danger/50 hover:bg-danger-soft/40 hover:text-danger disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Delete
+                          </button>
+                        )
                       ) : (
                         <button
                           type="button"
@@ -326,14 +372,27 @@ export function ModelsView({
                         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{friendlyErrorMessage(errorMessage)}</span>
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => onDismissError(model.id)}
-                        aria-label="Dismiss error"
-                        className="shrink-0 opacity-75 hover:opacity-100"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {model.status !== "installed" && !isBusy ? (
+                          <button
+                            type="button"
+                            onClick={() => onDownload(model.id)}
+                            aria-label={`Retry ${model.id}`}
+                            className="inline-flex items-center gap-1 font-medium underline underline-offset-2 opacity-90 hover:opacity-100"
+                          >
+                            <RotateCw className="h-3 w-3" aria-hidden="true" />
+                            Retry
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => onDismissError(model.id)}
+                          aria-label="Dismiss error"
+                          className="opacity-75 hover:opacity-100"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   ) : null}
                 </li>

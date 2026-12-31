@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { Sidebar } from "../components/Sidebar";
 import {
   filterModels,
   formatBytes,
@@ -204,14 +205,15 @@ describe("ModelsView", () => {
     expect(activeBtn).toHaveTextContent("Active");
   });
 
-  it("renders friendly error message with dismiss action", () => {
+  it("renders friendly error message with retry and dismiss actions", () => {
+    const onDownload = vi.fn();
     const onDismissError = vi.fn();
     render(
       <ModelsView
         models={SAMPLE_MODELS}
         progressMap={{}}
         errorsMap={{ fa: "checksum mismatch for `fa`: expected aaa, got bbb" }}
-        onDownload={vi.fn()}
+        onDownload={onDownload}
         onCancel={vi.fn()}
         onDelete={vi.fn()}
         onSelectLanguage={vi.fn()}
@@ -220,8 +222,58 @@ describe("ModelsView", () => {
     );
 
     expect(screen.getByText(/Download integrity check failed/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry fa" }));
+    expect(onDownload).toHaveBeenCalledWith("fa");
     fireEvent.click(screen.getByRole("button", { name: /Dismiss error/i }));
     expect(onDismissError).toHaveBeenCalledWith("fa");
+  });
+
+  it("requires inline confirmation before deleting an installed model", () => {
+    const onDelete = vi.fn();
+    render(
+      <ModelsView
+        models={SAMPLE_MODELS}
+        progressMap={{}}
+        errorsMap={{}}
+        onDownload={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={onDelete}
+        onSelectLanguage={vi.fn()}
+        onDismissError={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete en-fa" }));
+    expect(onDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel delete en-fa" }));
+    expect(onDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete en-fa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete en-fa" }));
+    expect(onDelete).toHaveBeenCalledWith("en-fa");
+  });
+
+  it("disables Delete and Activate controls while a job is active", () => {
+    const models: ModelEntry[] = [
+      { ...SAMPLE_MODELS[2], status: "installed", active: false, active_lang_code: null },
+    ];
+    render(
+      <ModelsView
+        models={models}
+        progressMap={{}}
+        errorsMap={{}}
+        isJobActive={true}
+        onDownload={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={vi.fn()}
+        onSelectLanguage={vi.fn()}
+        onDismissError={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Activate en-fa" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete en-fa" })).toBeDisabled();
   });
 });
 
@@ -482,8 +534,10 @@ describe("TranscribeView", () => {
 });
 
 describe("SettingsView", () => {
-  it("shows storage usage and updates thread count", () => {
+  it("shows storage usage, opens folder, dismisses errors, and updates thread count", () => {
     const onChangeThreads = vi.fn();
+    const onOpenModelsDir = vi.fn();
+    const onDismissError = vi.fn();
     const state: AppStateSnapshot = {
       settings: {
         models_dir: "/Users/test/Library/Application Support/com.tinyasr.desktop/models",
@@ -504,15 +558,89 @@ describe("SettingsView", () => {
       <SettingsView
         appState={state}
         onPickModelsDir={vi.fn()}
+        onOpenModelsDir={onOpenModelsDir}
         onResetModelsDir={vi.fn()}
         onChangeThreads={onChangeThreads}
+        onDismissError={onDismissError}
+        saving={false}
+        error="Sample settings error"
+      />,
+    );
+
+    expect(screen.getByText("33.0 MiB used")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Open Folder/i }));
+    expect(onOpenModelsDir).toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("CPU threads"), { target: { value: "6" } });
+    expect(onChangeThreads).toHaveBeenCalledWith(6);
+    fireEvent.click(screen.getByRole("button", { name: /Dismiss error/i }));
+    expect(onDismissError).toHaveBeenCalled();
+  });
+
+  it("disables storage and thread controls while a job is active", () => {
+    const state: AppStateSnapshot = {
+      settings: {
+        models_dir: "/Users/test/models",
+        threads: 4,
+        selected_pack_id: null,
+        selected_lang_code: null,
+      },
+      default_models_dir: "/Users/test/models",
+      default_threads: 4,
+      total_disk_bytes: 0,
+      api_version: 10,
+      hf_repo: "TelegramMessenger/TinyASR",
+      hf_revision: "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+      runtime_commit: "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+    };
+
+    render(
+      <SettingsView
+        appState={state}
+        isJobActive={true}
+        onPickModelsDir={vi.fn()}
+        onOpenModelsDir={vi.fn()}
+        onResetModelsDir={vi.fn()}
+        onChangeThreads={vi.fn()}
+        onDismissError={vi.fn()}
         saving={false}
         error={null}
       />,
     );
 
-    expect(screen.getByText("33.0 MiB used")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("CPU threads"), { target: { value: "6" } });
-    expect(onChangeThreads).toHaveBeenCalledWith(6);
+    expect(screen.getByRole("button", { name: /Choose Folder/i })).toBeDisabled();
+    expect(screen.getByLabelText("CPU threads")).toBeDisabled();
+    expect(
+      screen.getByText(/Stop the active transcription or recording to change/i),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Sidebar", () => {
+  it("shows active job indicator only when isJobActive is true", () => {
+    const { rerender } = render(
+      <Sidebar
+        activeTab="models"
+        onSelectTab={vi.fn()}
+        activePackId="en-fa"
+        activeLanguage={{ code: "fa", name: "Persian", native_name: "فارسی" }}
+        installedCount={1}
+        isJobActive={false}
+      />,
+    );
+
+    expect(screen.queryByLabelText("Transcription active")).not.toBeInTheDocument();
+
+    rerender(
+      <Sidebar
+        activeTab="models"
+        onSelectTab={vi.fn()}
+        activePackId="en-fa"
+        activeLanguage={{ code: "fa", name: "Persian", native_name: "فارسی" }}
+        installedCount={1}
+        isJobActive={true}
+      />,
+    );
+
+    expect(screen.getByLabelText("Transcription active")).toBeInTheDocument();
   });
 });

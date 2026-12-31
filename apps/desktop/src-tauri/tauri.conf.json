@@ -27,7 +27,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app"],
+    "targets": ["app", "dmg"],
+    "category": "Productivity",
+    "shortDescription": "100% on-device speech-to-text powered by TinyASR",
+    "longDescription": "TinyASR provides fast, private, offline file transcription and live microphone streaming on Apple Silicon Macs using on-demand Telegram TinyASR models.",
+    "copyright": "Copyright © 2026 TinyASR Wrappers contributors (Apache-2.0)",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

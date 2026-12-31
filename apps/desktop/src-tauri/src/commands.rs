@@ -253,6 +253,38 @@ pub async fn update_settings(
 }
 
 #[tauri::command]
+pub async fn open_models_folder(state: State<'_, AppState>) -> Result<(), String> {
+    let dir = {
+        let settings = state.settings.lock().await;
+        PathBuf::from(&settings.models_dir)
+    };
+    std::fs::create_dir_all(&dir).map_err(|e| CoreError::Io(e).to_string())?;
+
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.arg(&dir);
+        c
+    };
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("explorer");
+        c.arg(&dir);
+        c
+    };
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+    let mut cmd = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(&dir);
+        c
+    };
+
+    cmd.spawn()
+        .map(|_| ())
+        .map_err(|e| format!("failed to open models folder: {e}"))
+}
+
+#[tauri::command]
 pub async fn transcribe_file(
     app: AppHandle,
     state: State<'_, AppState>,

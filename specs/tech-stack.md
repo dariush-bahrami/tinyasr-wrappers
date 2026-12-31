@@ -47,7 +47,8 @@ Created incrementally as phases ship (do not scaffold empty platform dirs early)
 - **App checks (wired in Phase 2):**
   - Rust: `cargo fmt -p tinyasr-core -p tinyasr-desktop -- --check`, `cargo clippy -p tinyasr-core -p tinyasr-desktop --no-deps --all-targets -- -D warnings`, `cargo test --workspace`
   - Frontend (`apps/desktop`): `npm run typecheck` (`tsc --noEmit`), `npm run lint` (Biome `1.9.4`), `npm test` (Vitest `3`), `npm run build` (Vite `6`)
-  - Desktop build: `npm run tauri build -- --bundles app` (or dev launch via `npm run tauri dev`)
+  - Desktop build: `npm run tauri build -- --bundles app,dmg` (or dev launch via `npm run tauri dev`)
+  - CI: `.github/workflows/ci.yml` (`macos-14` `arm64`, Rust `fmt`/`clippy`/`test`, frontend checks, and `.app` bundle build)
 
 ## Tooling & Coding Rules
 
@@ -67,8 +68,7 @@ Created incrementally as phases ship (do not scaffold empty platform dirs early)
 
 ## Known Gaps / Future Considerations
 
-- GitHub Actions CI workflow is not yet configured (planned for Phase 5 or dedicated infra work).
 - Upstream catalog update/refresh notifications (beyond pinned HF revision `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239`) are deferred to Later / Unscheduled.
-- Peak RSS on `fa.tzf` measured **~243 MiB** via `/usr/bin/time -l` (higher than upstream README's ~100–120 MiB estimate); verify steady-state vs load peak in Phase 2/5.
-- macOS code signing, notarization, and release packaging (DMG/Homebrew) are deferred to Phase 5; Android SDK/NDK setup is deferred to Phase 6.
+- Peak RSS (measured via `/usr/bin/time -l` on compiled release binaries, M1 Pro, 4 threads): **89.9 MiB** on `en-fa.tzf` file transcription (6.59 s AAC `.m4a`, 61.6× RT), **142.2 MiB** on `en-fa.tzf` live streaming `Session` (5.57 s, 8.9× RT), and **~243 MiB** on Phase 1 standalone `fa.tzf` Zapformer spike.
+- macOS code signing, notarization, and Homebrew formula publishing are deferred; unsigned/ad-hoc `.app` and `.dmg` bundles include `xattr -cr` Gatekeeper instructions in `README.md`. Android SDK/NDK setup is deferred to Phase 6.
 - Community GPU/Metal port (`infosave/TinyASR-cmf`) is unverified here; only spike if CPU runtime speed or battery usage falls short.
