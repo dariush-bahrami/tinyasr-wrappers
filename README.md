@@ -134,7 +134,7 @@ CI runs all of these checks plus a macOS `arm64` `.app` build in [`.github/workf
 - **Phase 2 (Complete):** App shell & on-demand model manager.
 - **Phase 3 (Complete):** File transcription workflow.
 - **Phase 4 (Complete):** Live mic recording & streaming.
-- **Phase 5 (In Progress):** Ergonomics, polish, CI, and Apple Silicon `.app`/`.dmg` packaging.
+- **Phase 5 (Complete):** Ergonomics, polish, CI, and Apple Silicon `.app`/`.dmg` packaging.
 - **Upcoming:** Android wrapper (Phase 6).
 
 ## Documentation

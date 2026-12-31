@@ -44,13 +44,13 @@ Phases are intentionally small — each should be shippable and reviewable in on
 
 ---
 
-## Phase 5: Ergonomics, Polish & Open-Source Packaging
+## Phase 5: Ergonomics, Polish & Open-Source Packaging (Complete)
 
 **Goal:** Make the Apple Silicon app feel finished and easy for anyone to install and use.
 
-- [ ] Polish empty/error/loading states, keyboard shortcuts, and visual hierarchy for daily use
-- [ ] Add automated verification checks, performance/RAM sanity check, and user-facing `README.md` (install, model storage, supported languages, privacy note)
-- [ ] Package a reproducible Apple Silicon release build (unsigned/ad-hoc documented until signing/notarization is configured)
+- [x] Polish empty/error/loading states and visual hierarchy for daily use (keyboard shortcuts explicitly skipped per owner preference)
+- [x] Add automated verification checks, performance/RAM sanity check, and user-facing `README.md` (install, model storage, supported languages, privacy note)
+- [x] Package a reproducible Apple Silicon release build (unsigned/ad-hoc documented until signing/notarization is configured)
 
 ---
 

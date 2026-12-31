@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-31
+- Added Phase 5 feature spec (`specs/2026-12-31-ergonomics-polish-packaging/`) covering click-based ergonomics (keyboard shortcuts explicitly skipped per owner preference), CI, benchmarks, docs, and `.app`/`.dmg` packaging.
+- Added inline two-step **Delete → Confirm / Cancel** and **Retry** button on download errors in `ModelsView`, zero-dependency `open_models_folder` Tauri command + **Open Folder** and dismissible errors in `SettingsView`, pulsing active-job indicator in `Sidebar`, initial loading state in `App`, disabled edits during active jobs, and Vitest coverage.
+- Added unsigned/ad-hoc `.dmg` bundle metadata in `apps/desktop/src-tauri/tauri.conf.json`, macOS `arm64` GitHub Actions workflow (`.github/workflows/ci.yml`), expanded user-facing `README.md` (install + `xattr -cr` Gatekeeper guide, full 38-pack / 100-code table, measured M1 Pro speed/RAM benchmarks, privacy note), and synced `specs/tech-stack.md`.
 - Added Phase 4 feature spec (`specs/2026-12-31-live-mic-streaming/`) and updated `specs/tech-stack.md` and `README.md` with pinned `cpal 0.15.3` live mic streaming details.
 - Added safe-Rust `cpal 0.15.3` microphone capture (`mic.rs`: device enumeration, `ChunkResampler` to mono 16 kHz float32 + RMS level, thread-confined `MicStreamHandle`) and `tinyasr::Session` runner (`live.rs`: `LiveTranscriptState`, throttled level/text updates, sustained-silence warning) in `crates/tinyasr-core` with unit and opt-in e2e tests.
 - Added `apps/desktop/src-tauri/Info.plist` (`NSMicrophoneUsageDescription`), Tauri live mic commands/events (`list_input_devices`, `start_live_transcription`, `stop_live_transcription`, `live-transcription-event`) sharing mutual exclusion with file transcription, and `File | Microphone` mode in `TranscribeView` with device picker, level meter, elapsed timer, live `dir="auto"` partials, silence warning, and Vitest tests.
