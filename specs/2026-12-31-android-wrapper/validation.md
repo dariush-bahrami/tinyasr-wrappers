@@ -17,8 +17,11 @@ npm run lint
 npm test
 npm run build
 
-# Android debug arm64-v8a APK build (from apps/desktop/)
-npm run tauri android build -- --apk --debug --target aarch64
+# Android debug arm64-v8a APK build (runs in GitHub Actions `android-arm64` job)
+python3 scripts/configure_android.py <temp-fixture-dir>   # local idempotency check
+npm run tauri android init --ci
+python3 scripts/configure_android.py
+npm run tauri android build --apk --debug --target aarch64 --ci
 
 # Verify built APK contents & permissions
 ls -lh src-tauri/gen/android/app/build/outputs/apk/universal/debug/ src-tauri/gen/android/app/build/outputs/apk/arm64/debug/ 2>/dev/null || true

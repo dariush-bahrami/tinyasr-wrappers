@@ -41,6 +41,26 @@ npm run tauri build -- --bundles app,dmg
 
 Outputs are written to `target/release/bundle/macos/TinyASR.app` and `target/release/bundle/dmg/TinyASR_0.1.0_aarch64.dmg`.
 
+## Install (Android `arm64-v8a`, Sideload)
+
+1. Download the `tinyasr-android-arm64-debug` artifact from GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and extract the `.apk`.
+2. Install on your phone:
+   - Via USB debugging: `adb install app-arm64-debug.apk` (or `app-universal-debug.apk`)
+   - Or copy the `.apk` to your phone and allow "Install unknown apps" for your file manager.
+3. On first **Start Recording**, grant Android's **Microphone** permission prompt.
+
+### Building Android Locally (Optional)
+
+Requires JDK 17 (`JAVA_HOME`), Android SDK (`ANDROID_HOME`), NDK r28 (`NDK_HOME`), and `rustup target add aarch64-linux-android`:
+
+```bash
+cd apps/desktop
+npm ci
+npx tauri android init --ci
+python3 ../../scripts/configure_android.py
+npx tauri android build --apk --debug --target aarch64 --ci
+```
+
 ## Performance & Memory (Apple Silicon M1 Pro, 4 threads)
 
 Measured with `/usr/bin/time -l` on the compiled release binaries using cached `en-fa.tzf` + `silero_vad.onnx`:
@@ -135,7 +155,8 @@ CI runs all of these checks plus a macOS `arm64` `.app` build in [`.github/workf
 - **Phase 3 (Complete):** File transcription workflow.
 - **Phase 4 (Complete):** Live mic recording & streaming.
 - **Phase 5 (Complete):** Ergonomics, polish, CI, and Apple Silicon `.app`/`.dmg` packaging.
-- **Upcoming:** Android wrapper (Phase 6).
+- **Phase 6 (In Progress):** Android `arm64-v8a` wrapper (shared Tauri v2 + React UI, GitHub Actions APK build).
+- **Upcoming:** Signed releases & platform polish.
 
 ## Documentation
 

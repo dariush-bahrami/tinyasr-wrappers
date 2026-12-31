@@ -7,22 +7,22 @@ Ship a sideloadable Android `arm64-v8a` APK of TinyASR that reuses the shared `t
 ## Scope
 
 ### In Scope
-1. **Minimal CLI Android toolchain (Homebrew, no Android Studio):**
-   - Install `openjdk@17`, `android-commandlinetools`, `platform-tools`, latest supported Android SDK platform/build-tools, NDK r28 (`ndk;28.*` for 16 KB page alignment), and Rust target `aarch64-linux-android`.
-   - Document exact environment variables (`JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`) in `README.md` and `specs/tech-stack.md`.
-2. **Tauri v2 Android project & native Kotlin bridge (`apps/desktop/src-tauri/`):**
-   - Run `npm run tauri android init` to generate the Gradle/Android project targeting `arm64-v8a` (`aarch64`).
-   - Declare `INTERNET`, `RECORD_AUDIO`, and `MODIFY_AUDIO_SETTINGS` permissions in `AndroidManifest.xml` (plus `<uses-feature android:name="android.hardware.microphone" android:required="false" />` so devices without mics can still install for file transcription).
-   - Provide a small local Kotlin Android bridge (`TinyAsrAndroidBridge` / `MainActivity` or local Tauri mobile plugin) handling:
-     - Checking & requesting runtime `RECORD_AUDIO` permission before starting `cpal`/Oboe live capture.
-     - Streaming a picked `content://` audio URI into app `cacheDir` (returning a real file path + original display name for `tinyasr-core`'s `symphonia` decoder) and deleting the temporary copy when the job ends.
-     - Writing a `.txt` transcript cleanly via `ContentResolver.openOutputStream(uri, "wt")` when `save()` returns a `content://` URI (avoiding 0-byte truncation issues).
-     - Optional Android Share sheet intent (`ACTION_SEND`, `text/plain`) isn't required if **Save `.txt`** + **Copy** work cleanly; keep scope tight.
+1. **GitHub Actions Android build (`ubuntu-latest`, pivoted from local download due to slow network):**
+   - Run the Android `arm64-v8a` build in `.github/workflows/ci.yml` (`android-arm64` job) using preinstalled JDK 17 (`temurin`), Android SDK, NDK r28 (`ndk;28.*`), and Rust `aarch64-linux-android`.
+   - Upload the built debug `arm64-v8a` APK as a GitHub Actions artifact for real-phone sideloading.
+   - Document local CLI setup (`JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`) in `README.md` for contributors who want local builds.
+2. **Tauri v2 Android project & reproducible bridge script (`scripts/configure_android.py`):**
+   - Run `npx tauri android init --ci` on CI (or locally) to generate the Gradle/Android project matching `tauri-cli 2.13.1`, keeping `apps/desktop/src-tauri/gen/` ignored in `.gitignore`.
+   - Run `python3 scripts/configure_android.py` immediately after `init` to idempotently:
+     - Declare `INTERNET`, `RECORD_AUDIO`, and `MODIFY_AUDIO_SETTINGS` permissions in `AndroidManifest.xml` (plus `<uses-feature android:name="android.hardware.microphone" android:required="false" />`).
+     - Add `TinyAsrBridge.kt` and wire it into `MainActivity.kt` via `onWebViewCreate(webView)` (`webView.addJavascriptInterface(bridge, "TinyAsrAndroid")`) + `onRequestPermissionsResult` — zero `unsafe` Rust or JNI crates required!
+       - Checking & requesting runtime `RECORD_AUDIO` permission before starting `cpal`/Oboe live capture.
+       - Streaming a picked `content://` audio URI into `cacheDir/tinyasr-input/<uuid>/<display_name>` (returning a real file path for `tinyasr-core`'s `symphonia` decoder while preserving the display name) and deleting the temp copy when the job ends.
+       - Writing a `.txt` transcript cleanly via `ContentResolver.openOutputStream(uri, "wt")` when `save()` returns a `content://` URI (avoiding 0-byte truncation issues).
    - Expose `platform` (`"macos" | "android" | ...`) in `AppStateSnapshot` from `get_app_state`.
    - Update `open_models_folder` to return a clear unsupported error on Android (button hidden in UI on Android).
    - Keep `default_threads()` clamped to `1..=4` on Android (`apple_silicon_perf_cores()` already returns `None` off macOS).
    - Ensure `tauri.conf.json` CSP permits Android's `https://tauri.localhost` origin for IPC and local assets.
-   - Track customized Android manifest/Kotlin sources in git (narrow `.gitignore` un-ignore while keeping `build/`, `.gradle/`, `local.properties`, `jniLibs/`, and `gen/schemas/` ignored).
 3. **Platform-aware Rust core polish (`crates/tinyasr-core/`):**
    - Update `mic.rs` permission guidance strings with `cfg(target_os = "android")` so errors point to **Android Settings → Apps → TinyASR → Permissions → Microphone** instead of macOS System Settings.
    - Verify `tinyasr`, `tinyasr-core`, `symphonia`, `rubato`, `reqwest` (`rustls-tls`), and `cpal 0.15` (Oboe/AAudio) all cross-compile cleanly to `aarch64-linux-android` with `#![deny(unsafe_code)]` preserved in `tinyasr` (and `tinyasr-core` except only if unavoidable — prefer keeping all JNI in the app crate `apps/desktop/src-tauri`).

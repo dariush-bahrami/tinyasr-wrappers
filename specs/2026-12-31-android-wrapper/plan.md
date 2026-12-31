@@ -2,23 +2,20 @@
 
 Tasks are globally numbered across 4 sequential groups. Do not start any group until specs are reviewed and committed on `phase-6-android-wrapper`.
 
-## Group 1 — Android CLI Toolchain & Cross-Compile Sanity
+## Group 1 — Android Build Strategy Pivot (Local Download → GitHub Actions)
 
-1. Install minimal CLI Android build tools via Homebrew (`openjdk@17`, `android-commandlinetools`), accept SDK licenses, and install `platform-tools`, matching Android SDK platform & `build-tools`, and NDK r28 (`ndk;28.*`) via `sdkmanager`.
-2. Add Rust target `aarch64-linux-android` via `rustup target add aarch64-linux-android`.
-3. Verify `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`, and cross-compile `cargo check -p tinyasr-core --target aarch64-linux-android` (confirming `tinyasr`, `symphonia`, `rubato`, `reqwest` rustls, and `cpal` / Oboe build cleanly; if `cpal` needs `c++_shared` STL or a specific NDK env var, diagnose and record the exact requirement).
+1. *(Pivoted per owner approval)* Cancel slow local Homebrew Android SDK/NDK download (`ghcr.io` ~150 KB/s, `dl.google.com` ~36 KB/s).
+2. Add an `android-arm64` job to `.github/workflows/ci.yml` (`ubuntu-latest`, JDK 17 `temurin`, `android-actions/setup-android@v3`, NDK 28, Rust `aarch64-linux-android`) that builds, inspects (`unzip`, `aapt2`), and uploads the debug `arm64-v8a` APK artifact.
 
-## Group 2 — Tauri v2 Android Init & Native Android Bridge
+## Group 2 — Reproducible Android Bridge & Platform Polish
 
-4. Run `npm run tauri android init` from `apps/desktop/` and inspect the generated `apps/desktop/src-tauri/gen/android/` Gradle project, `AndroidManifest.xml`, and `MainActivity.kt`.
-5. Update `apps/desktop/src-tauri/tauri.conf.json` CSP for Android `https://tauri.localhost` (preserving desktop CSP safety) and check `capabilities/default.json` permissions.
-6. Update `AndroidManifest.xml` to declare `INTERNET`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, and optional microphone `<uses-feature android:required="false" />`.
-7. Add the minimal Android Kotlin bridge inside the Android app project + Rust `cfg(target_os = "android")` integration in `apps/desktop/src-tauri/src/` for:
-   - Runtime `RECORD_AUDIO` permission check and prompt (awaiting user result before `start_live_transcription` opens `cpal`).
-   - Streaming `content://` audio URI copy into `cacheDir` (returning `(temp_path, display_name)`) with guaranteed temp-file cleanup when `transcribe_file` finishes/cancels/errors.
-   - Writing `.txt` transcripts to `content://` URIs via `ContentResolver.openOutputStream(uri, "wt")`.
-8. Update `crates/tinyasr-core/src/mic.rs` error messages with `cfg(target_os = "android")` guidance, add `platform` to `AppStateSnapshot` in `apps/desktop/src-tauri/src/commands.rs`, and guard `open_models_folder` on Android.
-9. Narrow `.gitignore` so customized Android source files (`AndroidManifest.xml`, `MainActivity.kt`, bridge Kotlin files, Gradle configs) can be tracked cleanly while ignoring build outputs, `.gradle/`, `local.properties`, `jniLibs/`, and `gen/schemas/`.
+3. Update `apps/desktop/src-tauri/tauri.conf.json` CSP for Android `https://tauri.localhost`.
+4. Add `scripts/configure_android.py` (invoked after `npx tauri android init --ci`) to idempotently:
+   - Patch `AndroidManifest.xml` (`INTERNET`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`, optional mic `<uses-feature>`).
+   - Write `TinyAsrBridge.kt` (runtime `RECORD_AUDIO` request, streaming `content://` copy into `cacheDir`, safe temp cleanup, `ContentResolver.openOutputStream(uri, "wt")` writer).
+   - Patch `MainActivity.kt` (`onWebViewCreate` binding `window.TinyAsrAndroid` + `onRequestPermissionsResult`).
+5. Update `crates/tinyasr-core/src/mic.rs` with `cfg(target_os = "android")` permission hints, add `platform` to `AppStateSnapshot` in `apps/desktop/src-tauri/src/commands.rs`, and guard `open_models_folder` on Android.
+6. Test `scripts/configure_android.py` idempotency locally against synthetic `AndroidManifest.xml` and `MainActivity.kt` fixtures.
 
 ## Group 3 — Mobile-Responsive Shared UI & Tests
 
