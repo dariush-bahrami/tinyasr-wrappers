@@ -274,10 +274,7 @@ where
     let realtime_factor = req.duration_secs / elapsed_secs;
     let text = format_words(&committed);
     let segments = build_segments(&committed);
-    let created_at_ms = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0);
+    let created_at_ms = now_ms();
 
     Ok(TranscriptResult {
         file_path: req.file_path.to_string_lossy().into_owned(),
@@ -291,6 +288,13 @@ where
         realtime_factor,
         created_at_ms,
     })
+}
+
+pub(crate) fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 fn drain_events(tx: &mut Transcription<'_>, committed: &mut Vec<TranscriptWord>) {
