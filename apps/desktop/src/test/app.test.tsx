@@ -151,6 +151,54 @@ describe("ModelsView", () => {
     expect(onCancel).toHaveBeenCalledWith("fa");
   });
 
+  it("shows Activate button disabled until installed and activates inactive installed packs", () => {
+    const onSelectLanguage = vi.fn();
+    const models: ModelEntry[] = [
+      { ...SAMPLE_MODELS[1], status: "not_installed", active: false, active_lang_code: null },
+      { ...SAMPLE_MODELS[2], status: "installed", active: false, active_lang_code: null },
+    ];
+
+    render(
+      <ModelsView
+        models={models}
+        progressMap={{}}
+        errorsMap={{}}
+        onDownload={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={vi.fn()}
+        onSelectLanguage={onSelectLanguage}
+        onDismissError={vi.fn()}
+      />,
+    );
+
+    const faActivate = screen.getByRole("button", { name: "Activate fa" });
+    expect(faActivate).toBeDisabled();
+
+    const enFaActivate = screen.getByRole("button", { name: "Activate en-fa" });
+    expect(enFaActivate).toBeEnabled();
+    fireEvent.click(enFaActivate);
+    expect(onSelectLanguage).toHaveBeenCalledWith("en-fa", "en");
+  });
+
+  it("shows Active button disabled for the currently active pack", () => {
+    render(
+      <ModelsView
+        models={SAMPLE_MODELS}
+        progressMap={{}}
+        errorsMap={{}}
+        onDownload={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={vi.fn()}
+        onSelectLanguage={vi.fn()}
+        onDismissError={vi.fn()}
+      />,
+    );
+
+    const activeBtn = screen.getByRole("button", { name: "en-fa is active" });
+    expect(activeBtn).toBeDisabled();
+    expect(activeBtn).toHaveTextContent("Active");
+  });
+
   it("renders friendly error message with dismiss action", () => {
     const onDismissError = vi.fn();
     render(
