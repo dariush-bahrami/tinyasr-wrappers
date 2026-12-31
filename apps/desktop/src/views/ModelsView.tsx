@@ -56,7 +56,7 @@ export function ModelsView({
   );
 
   return (
-    <div className="flex h-full flex-col gap-4 p-6">
+    <div className="flex h-full flex-col gap-3 p-4 md:gap-4 md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-ink">Models</h1>
@@ -110,7 +110,7 @@ export function ModelsView({
           })}
         </div>
 
-        <label className="relative flex min-w-[220px] flex-1 items-center sm:max-w-xs">
+        <label className="relative flex w-full min-w-0 flex-1 items-center sm:w-auto sm:min-w-[220px] sm:max-w-xs">
           <Search
             className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-ink-subtle"
             aria-hidden="true"
@@ -172,7 +172,7 @@ export function ModelsView({
                     model.active ? "border-accent/60 ring-1 ring-accent/20" : "border-border"
                   }`}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-start">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-sm font-semibold text-ink">{model.id}</span>

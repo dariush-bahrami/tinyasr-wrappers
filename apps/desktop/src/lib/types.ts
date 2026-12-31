@@ -69,6 +69,7 @@ export interface AppSettings {
 }
 
 export interface AppStateSnapshot {
+  platform: string;
   settings: AppSettings;
   default_models_dir: string;
   default_threads: number;

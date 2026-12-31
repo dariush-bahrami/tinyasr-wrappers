@@ -14,8 +14,14 @@ use tinyasr::SAMPLE_RATE;
 
 /// Fixed input chunk size for streaming `rubato` resampling.
 const RESAMPLE_CHUNK_SIZE: usize = 512;
-/// Bounded channel depth between the CoreAudio callback and the recognition worker.
+/// Bounded channel depth between the audio capture callback and the recognition worker.
 const CAPTURE_CHANNEL_CAPACITY: usize = 128;
+
+#[cfg(target_os = "android")]
+const MIC_PERMISSION_HINT: &str =
+    "check Android Settings → Apps → TinyASR → Permissions → Microphone";
+#[cfg(not(target_os = "android"))]
+const MIC_PERMISSION_HINT: &str = "check System Settings → Privacy & Security → Microphone";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AudioInputDevice {
@@ -189,11 +195,7 @@ pub fn start_mic_capture(device_id: Option<&str>) -> Result<MicCapture, CoreErro
     let join_handle = thread::Builder::new()
         .name("tinyasr-mic-capture".to_string())
         .spawn(move || {
-            let setup = open_device_and_stream(
-                requested.as_deref(),
-                sample_tx,
-                error_tx,
-            );
+            let setup = open_device_and_stream(requested.as_deref(), sample_tx, error_tx);
             let (stream, device_name, sample_rate, channels) = match setup {
                 Ok(ok) => ok,
                 Err(err) => {
@@ -204,7 +206,7 @@ pub fn start_mic_capture(device_id: Option<&str>) -> Result<MicCapture, CoreErro
 
             if let Err(err) = stream.play() {
                 let _ = ready_tx.send(Err(CoreError::Microphone(format!(
-                    "could not start microphone stream (check System Settings → Privacy & Security → Microphone): {err}"
+                    "could not start microphone stream ({MIC_PERMISSION_HINT}): {err}"
                 ))));
                 return;
             }
@@ -280,7 +282,7 @@ fn open_device_and_stream(
     let (device, device_name) = find_input_device(device_id)?;
     let supported = device.default_input_config().map_err(|e| {
         CoreError::Microphone(format!(
-            "could not read microphone configuration (check System Settings → Privacy & Security → Microphone): {e}"
+            "could not read microphone configuration ({MIC_PERMISSION_HINT}): {e}"
         ))
     })?;
     let sample_rate = supported.sample_rate().0;
@@ -291,7 +293,7 @@ fn open_device_and_stream(
     let err_tx = error_tx.clone();
     let err_fn = move |err: cpal::StreamError| {
         let _ = err_tx.try_send(format!(
-            "microphone stream error: {err} (check System Settings → Privacy & Security → Microphone)"
+            "microphone stream error: {err} ({MIC_PERMISSION_HINT})"
         ));
     };
 
@@ -353,7 +355,7 @@ fn open_device_and_stream(
     }
     .map_err(|e| {
         CoreError::Microphone(format!(
-            "failed to open microphone stream (check System Settings → Privacy & Security → Microphone): {e}"
+            "failed to open microphone stream ({MIC_PERMISSION_HINT}): {e}"
         ))
     })?;
 

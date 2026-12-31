@@ -30,6 +30,7 @@ import type {
 } from "../lib/types";
 
 interface TranscribeViewProps {
+  platform?: string;
   activeModel: ModelEntry | null;
   activeLanguage: LanguageInfo | null;
   inputMode: TranscribeInputMode;
@@ -56,6 +57,7 @@ interface TranscribeViewProps {
 }
 
 export function TranscribeView({
+  platform = "macos",
   activeModel,
   activeLanguage,
   inputMode,
@@ -123,15 +125,22 @@ export function TranscribeView({
       ? Math.min(100, Math.max(2, Math.round(progress.progress * 100)))
       : 100;
 
+  const isAndroid = platform === "android";
+  const micPermissionSettings = isAndroid
+    ? "Android Settings → Apps → TinyASR → Permissions → Microphone"
+    : "System Settings → Privacy & Security → Microphone";
+
   const meterPct = liveEvent ? Math.min(100, Math.max(0, Math.round(liveEvent.level * 100))) : 0;
 
   return (
-    <div className="flex h-full flex-col gap-5 overflow-hidden p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:gap-5 md:overflow-hidden md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-ink">Transcribe</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Offline speech recognition running locally on your Mac.
+            {isAndroid
+              ? "Offline speech recognition running locally on your device."
+              : "Offline speech recognition running locally on your Mac."}
           </p>
         </div>
 
@@ -254,8 +263,7 @@ export function TranscribeView({
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
               <span>
                 No microphone audio detected. Check that your mic isn&apos;t muted and that TinyASR
-                is allowed in <strong>System Settings → Privacy &amp; Security → Microphone</strong>
-                .
+                is allowed in <strong>{micPermissionSettings}</strong>.
               </span>
             </div>
           ) : null}
@@ -460,8 +468,8 @@ export function TranscribeView({
 
           {inputMode === "file" ? (
             <section
-              className={`flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition-colors ${
-                isDragOver
+              className={`flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-colors md:p-10 ${
+                !isAndroid && isDragOver
                   ? "border-accent bg-accent-soft/30"
                   : "border-border bg-panel/70 hover:border-accent/40"
               }`}
@@ -470,7 +478,11 @@ export function TranscribeView({
                 <FileAudio className="h-7 w-7" aria-hidden="true" />
               </div>
               <h2 className="mt-4 text-base font-semibold text-ink">
-                {isDragOver ? "Drop audio file to transcribe" : "Drop an audio file here"}
+                {isAndroid
+                  ? "Transcribe an audio file"
+                  : isDragOver
+                    ? "Drop audio file to transcribe"
+                    : "Drop an audio file here"}
               </h2>
               <p className="mt-1.5 text-sm text-ink-muted">
                 Supports WAV, MP3, M4A, AAC, OGG (Vorbis), and FLAC — processed 100% locally.
@@ -478,20 +490,21 @@ export function TranscribeView({
               <button
                 type="button"
                 onClick={onPickFile}
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-accent-hover"
+                className="mt-6 inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-accent-hover"
               >
                 Choose Audio File
               </button>
             </section>
           ) : (
-            <section className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-border bg-panel/70 p-10 text-center">
+            <section className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-border bg-panel/70 p-6 text-center md:p-10">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
                 <Mic className="h-7 w-7" aria-hidden="true" />
               </div>
               <h2 className="mt-4 text-base font-semibold text-ink">Record from microphone</h2>
               <p className="mt-1.5 max-w-md text-sm text-ink-muted">
-                Speak naturally — live captions appear as you talk, processed 100% locally. Audio
-                never leaves your Mac.
+                {isAndroid
+                  ? "Speak naturally — live captions appear as you talk, processed 100% locally. Audio never leaves your device."
+                  : "Speak naturally — live captions appear as you talk, processed 100% locally. Audio never leaves your Mac."}
               </p>
 
               <div className="mt-6 flex w-full max-w-sm items-center gap-2">

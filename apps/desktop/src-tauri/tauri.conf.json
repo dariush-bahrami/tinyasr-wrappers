@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self' https://tauri.localhost; script-src 'self' https://tauri.localhost; style-src 'self' 'unsafe-inline' https://tauri.localhost; img-src 'self' data: https://tauri.localhost; font-src 'self' data: https://tauri.localhost; connect-src ipc: http://ipc.localhost https://ipc.localhost https://tauri.localhost"
     }
   },
   "bundle": {
