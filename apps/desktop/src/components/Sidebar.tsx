@@ -7,6 +7,7 @@ interface SidebarProps {
   activePackId: string | null;
   activeLanguage: LanguageInfo | null;
   installedCount: number;
+  isJobActive?: boolean;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof AudioLines }[] = [
@@ -21,6 +22,7 @@ export function Sidebar({
   activePackId,
   activeLanguage,
   installedCount,
+  isJobActive = false,
 }: SidebarProps) {
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-sidebar p-3 select-none">
@@ -53,6 +55,13 @@ export function Sidebar({
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {label}
               </span>
+              {id === "transcribe" && isJobActive ? (
+                <span
+                  className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-danger"
+                  aria-label="Transcription active"
+                  title="Transcription or recording in progress"
+                />
+              ) : null}
               {id === "models" && installedCount > 0 ? (
                 <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">
                   {installedCount}

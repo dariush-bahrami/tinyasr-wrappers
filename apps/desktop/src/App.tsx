@@ -12,6 +12,7 @@ import {
   onLiveTranscriptionEvent,
   onNativeFileDrop,
   onTranscriptionProgress,
+  openModelsFolder,
   pickAudioFile,
   pickModelsDirectory,
   saveTranscriptTxt,
@@ -47,6 +48,7 @@ export function App() {
   const [errorsMap, setErrorsMap] = useState<Record<string, string>>({});
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [loadingInitial, setLoadingInitial] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [inputMode, setInputMode] = useState<TranscribeInputMode>("file");
@@ -90,9 +92,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    refreshAll().catch((err) => {
-      setLoadError(err instanceof Error ? err.message : String(err));
-    });
+    refreshAll()
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        setLoadingInitial(false);
+      });
   }, [refreshAll]);
 
   useEffect(() => {
@@ -411,12 +417,34 @@ export function App() {
     }
   }, []);
 
+  const handleOpenModelsDir = useCallback(async () => {
+    setSettingsError(null);
+    try {
+      await openModelsFolder();
+    } catch (err) {
+      setSettingsError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+
+  const isJobActive = txProgress !== null || liveEvent !== null;
+
   if (loadError) {
     return (
       <div className="flex h-full items-center justify-center p-8 text-center">
         <div className="max-w-md rounded-xl border border-danger/30 bg-panel p-6">
           <h1 className="text-base font-semibold text-ink">Failed to load TinyASR</h1>
           <p className="mt-2 text-xs text-danger">{loadError}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadingInitial && !appState) {
+    return (
+      <div className="flex h-full items-center justify-center bg-surface text-ink">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-accent" />
+          <p className="text-xs text-ink-muted">Loading TinyASR…</p>
         </div>
       </div>
     );
@@ -430,6 +458,7 @@ export function App() {
         activePackId={activeModel?.id ?? null}
         activeLanguage={activeLanguage}
         installedCount={installedCount}
+        isJobActive={isJobActive}
       />
 
       <main className="min-w-0 flex-1 overflow-hidden">
@@ -472,6 +501,7 @@ export function App() {
             models={models}
             progressMap={progressMap}
             errorsMap={errorsMap}
+            isJobActive={isJobActive}
             onDownload={handleDownload}
             onCancel={handleCancel}
             onDelete={handleDelete}
@@ -489,9 +519,12 @@ export function App() {
         {activeTab === "settings" && appState ? (
           <SettingsView
             appState={appState}
+            isJobActive={isJobActive}
             onPickModelsDir={handlePickModelsDir}
+            onOpenModelsDir={handleOpenModelsDir}
             onResetModelsDir={handleResetModelsDir}
             onChangeThreads={handleChangeThreads}
+            onDismissError={() => setSettingsError(null)}
             saving={savingSettings}
             error={settingsError}
           />

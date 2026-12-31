@@ -48,6 +48,7 @@ pub fn run() {
             commands::delete_model,
             commands::select_model_language,
             commands::update_settings,
+            commands::open_models_folder,
             commands::transcribe_file,
             commands::cancel_transcription,
             commands::list_input_devices,
