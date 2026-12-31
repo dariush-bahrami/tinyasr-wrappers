@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-31
+- Added Phase 3 feature spec (`specs/2026-12-31-file-transcription-workflow/`) and updated `specs/tech-stack.md` and `README.md` with file transcription details.
+- Added pure-Rust audio decoding (`symphonia` 0.5.5 + `rubato` 0.16.2) to mono 16 kHz float32, warm in-memory `ModelCache`, and chunked `tinyasr::Transcription` runner with cancellation, `Word::join`-aware formatting, and segment timestamps in `crates/tinyasr-core`.
+- Added Tauri v2 file transcription commands (`transcribe_file`, `cancel_transcription`, `write_transcript_file`), `TranscribeView` with native drag-and-drop, file picker, progress/cancel, optional timestamps toggle, copy, and `.txt` export, plus landing on `Transcribe` when a model is installed.
+- Added an explicit **Activate** / **Active** button to every model row in `ModelsView` (disabled until installed, enabled when installed and inactive, green **Active** when selected) with unit tests.
 - Added Phase 2 feature spec (`specs/2026-12-31-app-shell-model-manager/`), Cargo workspace (`Cargo.toml`, `Cargo.lock`), and vendored `dkaraush/tinyasr` source subset (`vendor/tinyasr/`, pinned to `c2e03f26442ab2e4b9e14c3919a85eede2f86d84`).
 - Added `scripts/generate_model_catalog.py` and `crates/tinyasr-core` with pinned HuggingFace `TelegramMessenger/TinyASR` catalog (`0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239`, 38 ASR packs + 100 API v10 language/dialect/script codes + `silero_vad.onnx.gz`), SHA-256 verification, atomic download/gunzip/cancel/delete with `silero_vad` auto-fetch, settings persistence, and mock-server tests.
 - Added Tauri v2 desktop app (`apps/desktop`) named `TinyASR` with React 19, TypeScript, Vite 6, Tailwind CSS 4, Biome, and Vitest: `Transcribe` placeholder, searchable `Models` manager with progress stages and single-language API v10 picker, `Settings` (storage folder picker/reset and CPU threads), system light/dark theme, and `dir="auto"` RTL Persian support.

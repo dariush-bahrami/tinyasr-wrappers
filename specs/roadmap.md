@@ -24,13 +24,13 @@ Phases are intentionally small — each should be shippable and reviewable in on
 
 ---
 
-## Phase 3: File Transcription Workflow
+## Phase 3: File Transcription Workflow (Complete)
 
 **Goal:** Drop or pick an audio file and get a clean, copyable/exportable on-device transcript.
 
-- [ ] Support drag-and-drop and file picker for common audio formats, decoding and resampling to mono 16 kHz float32 locally
-- [ ] Run `tinyasr_file_*` off the UI thread with progress indicator, cancellation, and error handling
-- [ ] Display formatted transcript output with one-click copy and `.txt` export
+- [x] Support drag-and-drop and file picker for common audio formats, decoding and resampling to mono 16 kHz float32 locally
+- [x] Run `tinyasr_file_*` off the UI thread with progress indicator, cancellation, and error handling
+- [x] Display formatted transcript output with one-click copy and `.txt` export
 
 ---
 

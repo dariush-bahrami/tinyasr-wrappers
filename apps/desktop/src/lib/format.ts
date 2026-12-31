@@ -1,4 +1,12 @@
-import type { DownloadStage, ModelEntry, ModelFilter } from "./types";
+import type {
+  DownloadStage,
+  ModelEntry,
+  ModelFilter,
+  TranscriptResult,
+  TranscriptionStage,
+} from "./types";
+
+export const SUPPORTED_AUDIO_EXTENSIONS = ["wav", "mp3", "m4a", "aac", "ogg", "flac"] as const;
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
@@ -13,6 +21,31 @@ export function formatBytes(bytes: number): string {
   }
   const decimals = idx === 0 ? 0 : value >= 100 ? 0 : 1;
   return `${value.toFixed(decimals)} ${units[idx]}`;
+}
+
+export function formatTimestamp(secs: number): string {
+  if (!Number.isFinite(secs) || secs < 0) {
+    return "00:00";
+  }
+  const total = Math.floor(secs);
+  const hours = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const rem = total % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  if (hours > 0) {
+    return `${pad(hours)}:${pad(mins)}:${pad(rem)}`;
+  }
+  return `${pad(mins)}:${pad(rem)}`;
+}
+
+export function formatDuration(secs: number): string {
+  if (!Number.isFinite(secs) || secs < 0) {
+    return "0.0 s";
+  }
+  if (secs < 60) {
+    return `${secs.toFixed(1)} s`;
+  }
+  return formatTimestamp(secs);
 }
 
 export function formatStageLabel(stage: DownloadStage): string {
@@ -30,6 +63,41 @@ export function formatStageLabel(stage: DownloadStage): string {
     case "error":
       return "Failed";
   }
+}
+
+export function formatTranscriptionStage(stage: TranscriptionStage): string {
+  switch (stage) {
+    case "decoding":
+      return "Decoding audio";
+    case "loading_model":
+      return "Loading model";
+    case "transcribing":
+      return "Transcribing";
+    case "completed":
+      return "Complete";
+    case "cancelled":
+      return "Cancelled";
+    case "error":
+      return "Failed";
+  }
+}
+
+export function isSupportedAudioFile(path: string): boolean {
+  const lower = path.trim().toLowerCase();
+  return SUPPORTED_AUDIO_EXTENSIONS.some((ext) => lower.endsWith(`.${ext}`));
+}
+
+export function defaultTranscriptFilename(audioFileName: string): string {
+  const dot = audioFileName.lastIndexOf(".");
+  const stem = dot > 0 ? audioFileName.slice(0, dot) : audioFileName;
+  return `${stem || "transcript"}.txt`;
+}
+
+export function formatTranscriptOutput(result: TranscriptResult, showTimestamps: boolean): string {
+  if (!showTimestamps || result.segments.length === 0) {
+    return result.text;
+  }
+  return result.segments.map((seg) => `[${formatTimestamp(seg.start)}] ${seg.text}`).join("\n");
 }
 
 export function filterModels(

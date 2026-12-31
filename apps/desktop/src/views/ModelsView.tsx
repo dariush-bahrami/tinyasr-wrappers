@@ -139,6 +139,9 @@ export function ModelsView({
                   (progress.stage === "downloading" ||
                     progress.stage === "verifying" ||
                     progress.stage === "extracting"));
+              const isInstalled = model.status === "installed" && !isBusy;
+              const defaultLangCode = model.active_lang_code ?? model.languages[0]?.code ?? null;
+              const canActivate = isInstalled && !model.active && defaultLangCode !== null;
               const errorMessage = errorsMap[model.id];
               const pct =
                 progress && progress.total_bytes > 0
@@ -223,6 +226,42 @@ export function ModelsView({
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                      {model.active ? (
+                        <button
+                          type="button"
+                          disabled
+                          aria-pressed={true}
+                          aria-label={`${model.id} is active`}
+                          className="inline-flex cursor-default items-center gap-1.5 rounded-lg border border-success/40 bg-success-soft px-2.5 py-1.5 text-xs font-medium text-success"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Active
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canActivate}
+                          aria-pressed={false}
+                          aria-label={`Activate ${model.id}`}
+                          title={
+                            canActivate && defaultLangCode
+                              ? `Activate ${model.id} (${defaultLangCode})`
+                              : "Install this model first"
+                          }
+                          onClick={() => {
+                            if (canActivate && defaultLangCode) {
+                              onSelectLanguage(model.id, defaultLangCode);
+                            }
+                          }}
+                          className={
+                            canActivate
+                              ? "inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-accent-hover"
+                              : "inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-subtle opacity-50"
+                          }
+                        >
+                          Activate
+                        </button>
+                      )}
                       {isBusy ? (
                         <button
                           type="button"
